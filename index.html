@@ -12,6 +12,8 @@
   #title{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:31px;letter-spacing:.4px;display:flex;align-items:center;gap:14px}
   #title .star{color:#f5c76a;font-size:21px;filter:drop-shadow(0 0 6px rgba(245,199,106,.8))}
   #sub{font-family:Nunito,sans-serif;font-weight:600;font-size:18px;opacity:.72;margin:16px 0 0 35px;transition:opacity .3s}
+  #tp{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:min(92vw,760px);padding:12px 18px;border-radius:14px;background:rgba(12,10,20,.78);color:#dcebff;font:600 15px Nunito,sans-serif;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s;z-index:5}
+  #tp.on{opacity:1} #tp div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:8px;font-size:14px} #tp i{font-style:normal;display:inline-block;min-width:20px;margin-right:5px;border:1px solid #9fd4ff;border-radius:5px;color:#9fd4ff}
   #hint{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;color:#f4efe4;font-family:Nunito,sans-serif;font-weight:600;font-size:17px;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.6);white-space:nowrap}
   .key{border:1.5px solid rgba(244,239,228,.85);border-radius:6px;padding:2px 11px;font-size:15px;background:rgba(0,0,0,.12)}
   #goals{position:fixed;left:60px;top:150px;min-width:300px;padding:18px 22px;border-radius:10px;background:rgba(18,12,8,.55);backdrop-filter:blur(6px);color:#f4efe4;font-family:Nunito,sans-serif;font-size:16px;opacity:0;transform:translateY(-6px);transition:.25s;pointer-events:none}
@@ -85,6 +87,7 @@
   <div id="pts"></div>
 </div>
 <div id="goals"><h3>Bölüm hedefleri</h3></div>
+<div id="tp"></div>
 <div id="hint"><span class="key" id="hKey">Tab</span><span id="hText">Bölümün hedeflerini görmek için bas</span></div>
 <div id="toast"></div>
 <div id="fade"></div>
@@ -104,7 +107,7 @@
   <div class="ctl">
     <span><b class="key">W A S D</b> yürü</span>
     <span><b class="key">Shift</b> koş</span>
-    <span><b class="key">Boşluk</b> zıpla</span>
+    <span><b class="key">Boşluk</b> zıpla / basılı tut: ışınlan</span>
     <span><b class="key">Fare / Ok tuşları</b> kamera</span>
     <span><b class="key">Tekerlek</b> yakınlaş</span>
     <span><b class="key">E</b> etkileşim / kapı</span>
@@ -1960,15 +1963,15 @@ try { nameIn.value = localStorage.getItem('buyucu-ad') || ''; } catch (e) {}
 nameIn.addEventListener('click', e => e.stopPropagation());
 nameIn.addEventListener('change', () => { try { localStorage.setItem('buyucu-ad', nameIn.value.trim()); } catch (e) {} });
 const myDoors = [doorState, hallDoor, dormDoor, classDoor, potDoor, owlDoor, libDoor], r2 = v => Math.round(v * 100) / 100;
-const goToTable = () => { dormDoor.target = 1; wiz.root.position.set(6.1, 0, 1.3); facing = 1.9; yaw = -1.85; pitch = .3; vel.set(0, 0, 0); camPos.set(0, 0, 0); };
+const goToTable = () => { dormDoor.target = 1; wiz.root.position.set(6.1, 0, 1.3); settle(); facing = 1.9; yaw = -1.85; pitch = .3; vel.set(0, 0, 0); camPos.set(0, 0, 0); };
 const kimim = createKimim({
   scene, camera, renderer, mesh, canvasTex, woodDark, woodMid, gold, glowTex, flameTex, houses: HOUSES, at: new THREE.Vector3(KB.x, 0, KB.z + 1.17), toast,
   doors: myDoors, name: () => nameIn.value.trim().slice(0, 14) || 'Büyücü', house: () => house || 'aslan', muted: () => sfx.muted,
   me: () => ({ n: nameIn.value.trim().slice(0, 14) || 'Büyücü', x: r2(wiz.root.position.x), y: r2(wiz.root.position.y), z: r2(wiz.root.position.z), r: r2(facing), m: r2(moveAmt), h: house, l: look }),
   dress: (w, h, l) => applyHouse(w, HOUSES[h] ? h : 'aslan', Object.fromEntries(Object.keys(LOOKS).map(k => [k, LOOKS[k].opts[l[k]] ? l[k] : Object.keys(LOOKS[k].opts)[0]]))),
   toTable: goToTable,
-  onSit(watch) { if (dlg.open) closeDialog(); for (const k in keys) keys[k] = false; if (held) release(false); vel.set(0, 0, 0); if (watch) { wiz.root.position.set(KB.x + 1.45 + Math.random() * .5, 0, KB.z - .5 + Math.random() * 1.3); facing = -Math.PI / 2; } else { wiz.root.position.set(KB_SEAT.x, 0, KB_SEAT.z); facing = Math.PI; } wiz.root.visible = false; },
-  onStand() { wiz.root.visible = true; yaw = 0; camPos.set(0, 0, 0); },
+  onSit(watch) { tpCancel(); if (dlg.open) closeDialog(); for (const k in keys) keys[k] = false; if (held) release(false); vel.set(0, 0, 0); if (watch) { wiz.root.position.set(KB.x + 1.45 + Math.random() * .5, 0, KB.z - .5 + Math.random() * 1.3); facing = -Math.PI / 2; } else { wiz.root.position.set(KB_SEAT.x, 0, KB_SEAT.z); facing = Math.PI; } wiz.root.visible = false; },
+  onStand() { settle(); wiz.root.visible = true; yaw = 0; camPos.set(0, 0, 0); },
 });
 
 // ---------------------------------------------------------------- physics (cannon-es)
@@ -2174,7 +2177,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyI') kimim.openInvite();
   if (e.code === 'KeyF') toggleLumos();
   if (e.code === 'KeyQ') castSpell();
-  if (e.code === 'Space') { e.preventDefault(); if (started && !airborne) { airborne = true; jumpV = 3.9; sfx.jump(wiz.root.position); } }
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) tp.since = performance.now(); }   // short press jumps, holding aims a teleport (see tpAim)
+  const room = tp.since && /^(?:Digit|Numpad)([1-9])$/.exec(e.code); if (room) { tpGo(PLACES[room[1] - 1]); tpCancel(); }
   sfx.init();
 });
 function toggleSound() {
@@ -2185,7 +2189,8 @@ function syncSoundBtn() { const b = document.getElementById('snd'); b.textConten
 document.getElementById('snd').addEventListener('click', e => { e.stopPropagation(); toggleSound(); e.currentTarget.blur(); });
 document.getElementById('snd').addEventListener('mousedown', e => e.stopPropagation());
 syncSoundBtn();
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Tab') document.getElementById('goals').classList.remove('on'); });
+addEventListener('blur', () => { tpCancel(); for (const k in keys) keys[k] = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space') tpRelease(); if (e.code === 'Tab') document.getElementById('goals').classList.remove('on'); });
 const cvs = renderer.domElement;
 if (house) chooseHouse(house);
 document.getElementById('start').addEventListener('click', startGame);
@@ -2809,8 +2814,61 @@ function collide(x, z) {
   const r = .24;
   if (!walkable(x, z, r)) return true;
   for (const c of colliders) if (x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true;
-  for (const n of npcs) if (n.ready && n.seated == null && Math.hypot(x - n.root.position.x, z - n.root.position.z) < .55) return true;
+  const p = wiz.root.position; // someone who walked into the wizard only blocks steps toward them
+  for (const n of npcs) if (n.ready && n.seated == null) { const o = n.root.position, d = Math.hypot(x - o.x, z - o.z); if (d < .55 && d <= Math.hypot(p.x - o.x, p.z - o.z)) return true; }
   return false;
+}
+// ---- never stuck: every spot that can be walked to from the corridor (all doors open), on a 10 cm grid
+const inWall = (x, z, r = .24) => { for (const c of colliders) if (c !== owlDoorBox && x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return true; return false; };
+const zoneAt = (x, z, r = .24) => zones.findIndex(n => { const mx = n.mx ?? r, mz = n.mz ?? r; return x > n.x0 + mx && x < n.x1 - mx && z > n.z0 + mz && z < n.z1 - mz; });
+let reach = { n: -1, cells: [] };
+function reachable() {
+  if (reach.n === colliders.length) return reach.cells;   // furniture that loads later adds colliders
+  const seen = new Set(['0,50']), cells = [[0, 5]];
+  for (let i = 0; i < cells.length; i++) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const gx = Math.round(cells[i][0] * 10) + a, gz = Math.round(cells[i][1] * 10) + b, k = gx + ',' + gz;
+    if (seen.has(k)) continue; seen.add(k); if (zoneAt(gx / 10, gz / 10) >= 0 && !inWall(gx / 10, gz / 10)) cells.push([gx / 10, gz / 10]);
+  }
+  reach = { n: colliders.length, cells }; return cells;
+}
+function freeSpot(x, z) { // the nearest such spot, preferably without passing through a wall into the next room
+  const zn = zones[zoneAt(x, z, 0)]; let best = null, bd = Infinity;
+  for (const c of reachable()) {
+    const d = (c[0] - x) ** 2 + (c[1] - z) ** 2 + (zn && !(c[0] > zn.x0 && c[0] < zn.x1 && c[1] > zn.z0 && c[1] < zn.z1) ? 9 : 0);
+    if (d < bd && walkable(c[0], c[1], .24)) { bd = d; best = c; }
+  }
+  return best;
+}
+function settle() { const p = wiz.root.position, c = freeSpot(p.x, p.z); if (c && Math.hypot(c[0] - p.x, c[1] - p.z) > .08) { p.x = c[0]; p.z = c[1]; } }
+
+// ---- teleport: hold Space, look somewhere and let go; or press a room's number while holding
+const PLACES = [['Kule odası', 0, 0, 0], ['Koridor', 0, 5.4, Math.PI / 2], ['Yatakhane', 6.2, .4, -1.6], ['Büyük Salon', HD_XC, 2, 0], ['Kütüphane', 9, 5.6, -Math.PI / 2], ['Derslik', CD_XC, 8.6, Math.PI], ['İksir sınıfı', PD_XC, 8.8, Math.PI], ['Teras', -13, 3, Math.PI / 2], ['Baykuşhane', OWL.cx, OWL.cz, Math.PI]];
+const tp = { since: 0, on: false, spot: null, ring: new THREE.Group(), ray: new THREE.Raycaster() };
+{
+  const m = new THREE.MeshBasicMaterial({ color: 0x9fd4ff, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  for (const [a, b] of [[.34, .4], [.2, .22]]) { const q = new THREE.Mesh(new THREE.RingGeometry(a, b, 40), m); q.rotation.x = -Math.PI / 2; tp.ring.add(q); }
+  const beam = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x7fc0ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .5 })); beam.scale.set(.8, 2.2, 1); beam.position.y = .8; tp.ring.add(beam);
+  tp.ring.visible = false; scene.add(tp.ring);
+  document.getElementById('tp').innerHTML = 'Işınlanmak için bir yere bak ve boşluğu bırak ya da odanın numarasına bas<div>' + PLACES.map(([n], i) => `<span><i>${i + 1}</i>${n}</span>`).join('') + '</div>';
+}
+const tpBusy = () => !started || kimim.seated || resting || dlg.who === 'intro' && dlg.open;
+function tpCancel() { tp.since = 0; tp.on = false; tp.spot = null; tp.ring.visible = false; document.getElementById('tp').classList.remove('on'); }
+function tpRelease() {
+  const { since, on, spot } = tp; tpCancel(); if (!since || !started || kimim.seated) return;
+  if (on) { if (spot) tpGo([null, ...spot]); } else if (!airborne) { airborne = true; jumpV = 3.9; sfx.jump(wiz.root.position); }
+}
+function tpGo([name, x, z, turn]) {
+  if (tpBusy()) return; const c = freeSpot(x, z), p = wiz.root.position; if (!c) return; if (held) release(false);
+  const puff = () => { for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283; spark(new THREE.Vector3(p.x, .2 + Math.random() * 1.3, p.z), new THREE.Vector3(Math.cos(a) * .9, .5 + Math.random() * .7, Math.sin(a) * .9), .6, .05, 0x9fd4ff); } };
+  puff(); p.set(c[0], 0, c[1]); airborne = false; jumpV = 0; vel.set(0, 0, 0); if (turn !== undefined) { yaw = turn; facing = turn + Math.PI; pitch = .2; } camPos.set(0, 0, 0); puff(); sfx.jump(p);
+  if (name) toast(name, 1200);
+}
+function tpAim(t) { // every frame while Space is down
+  if (!tp.since || performance.now() - tp.since < 230 || tpBusy()) return;
+  if (!tp.on) { tp.on = true; document.getElementById('tp').classList.add('on'); }
+  tp.ray.setFromCamera(new THREE.Vector2(0, 0), camera); tp.ray.far = 40; const o = tp.ray.ray, skip = camera.position.distanceTo(wiz.root.position) - .2;
+  const h = tp.ray.intersectObjects(spellTargets(), false).find(h => h.distance > skip), q = o.at(h ? Math.max(0, h.distance - .3) : 14, new THREE.Vector3());
+  tp.spot = freeSpot(q.x, q.z); tp.ring.visible = !!tp.spot; if (tp.spot) tp.ring.position.set(tp.spot[0], .04, tp.spot[1]); tp.ring.scale.setScalar(1 + Math.sin(t * 6) * .06);
 }
 function frame() {
   const rawDt = clock.getDelta(), dt = Math.min(rawDt, .05), t = clock.elapsedTime;
@@ -2833,6 +2891,8 @@ function frame() {
   const target = inp.lengthSq() ? inp.normalize().multiplyScalar(run ? 2.9 : 1.45) : inp;
   vel.x += (target.x - vel.x) * Math.min(1, dt * 10); vel.z += (target.y - vel.z) * Math.min(1, dt * 10);
   const p = wiz.root.position;
+  if (started && !kimim.seated && (inWall(p.x, p.z, .23) || !walkable(p.x, p.z, .23))) settle();   // inside furniture or a closed doorway
+  tpAim(t);
   const nx = p.x + vel.x * dt, nz = p.z + vel.z * dt;
   if (!collide(nx, p.z)) p.x = nx; else vel.x = 0;
   if (!collide(p.x, nz)) p.z = nz; else vel.z = 0;
