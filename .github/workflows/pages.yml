@@ -33,6 +33,10 @@ jobs:
         run: |
           mkdir -p _site
           cp -r index.html models kimim _site/
+          # version every script and style address, so browsers never mix files of two releases
+          V=${GITHUB_SHA::7}
+          sed -i -E "s#(from '\./[A-Za-z0-9_/]+\.js)'#\1?v=$V'#; s#(href=\"kimim/kimim\.css)\"#\1?v=$V\"#" _site/index.html _site/kimim/*.js
+          grep -q "kimim/game.js?v=$V" _site/index.html
           echo "{\"sha\":\"$GITHUB_SHA\",\"branch\":\"$GITHUB_REF_NAME\",\"time\":\"$(TZ=Europe/Istanbul date +'%d.%m %H:%M')\"}" > _site/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
