@@ -108,15 +108,15 @@ export function createTable({ scene, at, mesh: castleMesh, canvasTex, houses, wo
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
   function makeBody(gltf, model, scale) {
     const B = n => model.getObjectByName(n), bones = { head: B('head'), up: B('upperarm.r') || B('upperarmr'), low: B('lowerarm.r') || B('lowerarmr'), hand: B('hand.r') || B('handr') };
-    const b = { root: new THREE.Group(), model, bones, sitting: false, hover: null, pose: null, hand: HAND_REST.clone(), look: new THREE.Vector3(0, 1.3, 0).add(at), lookTo: new THREE.Vector3(), tails: [] };
+    const b = { root: new THREE.Group(), model, bones, sitting: null, hover: null, pose: null, hand: HAND_REST.clone(), look: new THREE.Vector3(0, 1.3, 0).add(at), lookTo: new THREE.Vector3(), tails: [] };
     b.root.add(model); b.root.visible = false; scene.add(b.root);
     const mixer = new THREE.AnimationMixer(model), A = {};
     for (const [k, n] of [['idle', 'Idle'], ['walk', 'Walking_A'], ['run', 'Running_A'], ['sit', 'Sit_Chair_Idle'], ['cheer', 'Cheer'], ['hit', 'Hit_A']]) A[k] = mixer.clipAction(gltf.animations.find(a => a.name === n));
     for (const k of ['idle', 'walk', 'run', 'sit']) A[k].play().setEffectiveWeight(0);
-    let once = null, m = 0;
+    let once = null, m = 0, side = 1; const rest = HAND_REST.clone(); // side: 1 = far chair, -1 = near stool
     b.play = k => { once?.stop(); once = A[k]; const n = k === 'cheer' ? 3 : 1; once.reset().setLoop(THREE.LoopRepeat, n).setEffectiveWeight(1).play(); once.u = once.getClip().duration * n; };
     const turn = (bone, q) => { bone.parent.getWorldQuaternion(q2); q1.copy(q2).invert().multiply(q).multiply(q2); bone.quaternion.premultiply(q1); bone.updateMatrixWorld(true); };
-    b.sit = on => { if (b.sitting === on) return; b.sitting = on; model.scale.setScalar(on ? .54 : scale); if (on) { b.root.position.set(0, .12, -2.2).add(at); b.root.rotation.y = 0; } else if (b.pose) b.root.position.set(b.pose.x, b.pose.y, b.pose.z); };
+    b.sit = on => { if (b.sitting === on) return; b.sitting = on; model.scale.setScalar(on ? .54 : scale); if (on) { side = on === 'near' ? -1 : 1; b.root.position.set(0, .12, side > 0 ? -2.2 : -.1).add(at); b.root.rotation.y = side > 0 ? 0 : Math.PI; rest.copy(HAND_REST); if (side < 0) rest.set(at.x * 2 - rest.x, rest.y, (at.z + TZ) * 2 - rest.z); b.hand.copy(rest); } else if (b.pose) b.root.position.set(b.pose.x, b.pose.y, b.pose.z); };
     b.tick = (dt, t) => {
       if (!b.root.visible) return;
       if (once && (once.u -= dt) <= 0) { once.stop(); once = null; }
@@ -133,14 +133,14 @@ export function createTable({ scene, at, mesh: castleMesh, canvasTex, houses, wo
       b.tails.forEach((o, i) => { o.rotation.x = -.1 - (i ? .55 : .3) * Math.min(1, m / 2.2) * (b.sitting ? 0 : 1); });
       if (!b.sitting) return;
       const over = b.hover !== null;
-      if (over) { theirs.at(b.hover, v1); b.hand.lerp(v2.set(v1.x, v1.y + .06, v1.z - .1), Math.min(1, dt * 9)); b.lookTo.copy(v1); }
-      else { b.hand.lerp(HAND_REST, Math.min(1, dt * 4)); b.lookTo.set(Math.sin(t * .4) * .25, 1.35 + Math.sin(t * .27) * .08, 0).add(at); }
+      if (over) { (side > 0 ? theirs : mine).at(b.hover, v1); b.hand.lerp(v2.set(v1.x, v1.y + .06, v1.z - .1 * side), Math.min(1, dt * 9)); b.lookTo.copy(v1); }
+      else { b.hand.lerp(rest, Math.min(1, dt * 4)); b.lookTo.set(Math.sin(t * .4) * .25, 1.35 + Math.sin(t * .27) * .08, side > 0 ? 0 : -2.34).add(at); }
       b.look.lerp(b.lookTo, Math.min(1, dt * 6)); b.root.updateMatrixWorld(true);
       if (!once) for (let k = 0; k < 5; k++) for (const j of [bones.low, bones.up]) { // small CCD solver: the hand follows the card being pointed at
         j.getWorldPosition(v1); bones.hand.getWorldPosition(v2); turn(j, Q.setFromUnitVectors(v2.sub(v1).normalize(), v3.copy(b.hand).sub(v1).normalize()));
       }
-      bones.head.getWorldPosition(v1); v1.y += .2; v2.copy(b.look).sub(v1);
-      turn(bones.head, Q.setFromEuler(E.set(THREE.MathUtils.clamp(-Math.atan2(v2.y, Math.hypot(v2.x, v2.z)), -.3, .45) * .75, THREE.MathUtils.clamp(Math.atan2(v2.x, v2.z), -.7, .7), 0)));
+      bones.head.getWorldPosition(v1); v1.y += .2; v2.copy(b.look).sub(v1); v2.x *= side; v2.z *= side;
+      turn(bones.head, Q.setFromEuler(E.set(THREE.MathUtils.clamp(-Math.atan2(v2.y, Math.hypot(v2.x, v2.z)), -.3, .45) * .75 * side, THREE.MathUtils.clamp(Math.atan2(v2.x, v2.z), -.7, .7), 0)));
     };
     b.head = v => bones.head.getWorldPosition(v);
     return b;

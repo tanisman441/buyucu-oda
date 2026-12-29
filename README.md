@@ -30,9 +30,11 @@ Sonra tarayıcıda `http://localhost:5071` adresini aç.
 Yatakhanede (koridorun doğu ucuna yakın kapı) iki kişilik bir kart oyunu masası var. Masaya yaklaşıp **E: Kimim Ben oyununa başla**.
 Tek başınaysan bilgisayara karşı oynarsın.
 
-Arkadaşını çağırmak için **I** tuşuna bas (ya da sağ üstteki **Davet et**), çıkan bağlantıyı gönder. Bağlantıyı açan arkadaşın aynı
-şatoya, masanın yanına gelir; yürürken birbirinizi görürsünüz, ikiniz de masaya oturunca oyun başlar. Şatoya aynı anda iki kişi sığar ve
-davet eden sekmenin açık kalması gerekir. Bağlantı doğrudan iki tarayıcı arasında kurulur (PeerJS); bazı mobil ve iş yeri ağları buna izin vermez.
+Arkadaşlarını çağırmak için **I** tuşuna bas (ya da sağ üstteki **Davet et**), çıkan bağlantıyı gönder. Bağlantıyı açanlar aynı şatoya,
+masanın yanına gelir; şatoda en fazla **8 kişi** olur ve herkes birbirini görür. Masada iki kişi oynar. Masa doluyken **E** ile oyunu
+izlersin, biri kalkınca yerine oturabilirsin. İzleyenler soruları, cevapları ve kapanan kartları görür, gizli karakterleri görmez.
+
+Davet eden sekme açık kalmalı, çünkü herkes ona bağlanır (PeerJS); bazı mobil ve iş yeri ağları buna izin vermez.
 
 ## Kaynaklar
 

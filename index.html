@@ -1957,10 +1957,10 @@ const goToTable = () => { dormDoor.target = 1; wiz.root.position.set(6.1, 0, 1.3
 const kimim = createKimim({
   scene, camera, renderer, mesh, canvasTex, woodDark, woodMid, gold, glowTex, flameTex, houses: HOUSES, at: new THREE.Vector3(KB.x, 0, KB.z + 1.17), toast,
   doors: myDoors, name: () => nameIn.value.trim().slice(0, 14) || 'Büyücü', house: () => house || 'aslan', muted: () => sfx.muted,
-  me: () => ({ n: nameIn.value.trim().slice(0, 14) || 'Büyücü', x: r2(wiz.root.position.x), y: r2(wiz.root.position.y), z: r2(wiz.root.position.z), r: r2(facing), m: r2(moveAmt), h: house, l: look, d: myDoors.map(d => d.target ? 1 : 0) }),
+  me: () => ({ n: nameIn.value.trim().slice(0, 14) || 'Büyücü', x: r2(wiz.root.position.x), y: r2(wiz.root.position.y), z: r2(wiz.root.position.z), r: r2(facing), m: r2(moveAmt), h: house, l: look }),
   dress: (w, h, l) => applyHouse(w, HOUSES[h] ? h : 'aslan', Object.fromEntries(Object.keys(LOOKS).map(k => [k, LOOKS[k].opts[l[k]] ? l[k] : Object.keys(LOOKS[k].opts)[0]]))),
   toTable: goToTable,
-  onSit() { if (dlg.open) closeDialog(); for (const k in keys) keys[k] = false; if (held) release(false); vel.set(0, 0, 0); wiz.root.position.set(KB_SEAT.x, 0, KB_SEAT.z); facing = Math.PI; wiz.root.visible = false; },
+  onSit(watch) { if (dlg.open) closeDialog(); for (const k in keys) keys[k] = false; if (held) release(false); vel.set(0, 0, 0); if (watch) { wiz.root.position.set(KB.x + 1.45 + Math.random() * .5, 0, KB.z - .5 + Math.random() * 1.3); facing = -Math.PI / 2; } else { wiz.root.position.set(KB_SEAT.x, 0, KB_SEAT.z); facing = Math.PI; } wiz.root.visible = false; },
   onStand() { wiz.root.visible = true; yaw = 0; camPos.set(0, 0, 0); },
 });
 
@@ -2220,16 +2220,20 @@ mageGLB.then(gltf => {
   wiz.mixer.addEventListener('finished', e => { if (wiz.oneShot && e.action === wiz.oneShot.action) wiz.oneShot.fadeOut = true; });
   wiz.ready = true;
   if (window.__dbg) window.__dbg.gltf = gltf;
-  // the friend's avatar (dressed like their own wizard) and the table's bot, a hatted master
-  const fw = newWizard();
-  for (const [m, hide] of [[friendModel, ['Mage_Hat', 'Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand']], [botModel, ['Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand']]]) {
+  // avatars for the people who come by invite (dressed like their own wizard) and the table's bot, a hatted master
+  const costume = (m, hide) => {
     m.scale.setScalar(MODEL_SCALE); for (const n of hide) { const o = m.getObjectByName(n); if (o) o.visible = false; }
     const mat = new THREE.MeshPhysicalMaterial({ map: recolor(wiz.baseImg, HOUSES.yilan, 'bugday', 'kahve'), roughness: .78, sheen: .35, sheenColor: new THREE.Color(0xffe2cc), sheenRoughness: .7 });
     m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.material = mat; } });
-    if (m === friendModel) { fw.baseImg = wiz.baseImg; fw.bodyMats.push(mat); dressUp(m, fw); applyHouse(fw, 'yilan'); }
-    else { const hat = m.getObjectByName('Mage_Hat'); if (hat) hat.rotation.x -= .2; }
-  }
-  kimim.models(gltf, friendModel, fw, botModel);
+    return mat;
+  };
+  costume(botModel, ['Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand']);
+  { const hat = botModel.getObjectByName('Mage_Hat'); if (hat) hat.rotation.x -= .2; }
+  const makeAvatar = () => {
+    const model = SkeletonUtils.clone(friendModel), w = newWizard(); w.baseImg = wiz.baseImg;
+    w.bodyMats.push(costume(model, ['Mage_Hat', 'Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand'])); dressUp(model, w); return { model, w };
+  };
+  kimim.models(gltf, makeAvatar, botModel);
 });
 // repaint robe, cape and scarf in the chosen house's colours (safe to call before the model has loaded)
 function applyHouse(w = wiz, houseKey = house, lk = look) {
@@ -2432,7 +2436,7 @@ function currentAction() {
     faceTo(new THREE.Vector3(DD_XC, 0, S + T / 2)); playOnce('use');
     dormDoor.target = dormDoor.target ? 0 : 1; sfx.door(new THREE.Vector3(DD_XC, 1.2, S + T / 2), dormDoor.target);
   } };
-  if (Math.hypot(p0().x - KB.x, p0().z - KB.z) < 2.6 && p0().z > KB.z - 1.1 && p0().z < DORM.z1) return { label: 'Kimim Ben oyununa başla', run: () => kimim.sit() };
+  if (Math.hypot(p0().x - KB.x, p0().z - KB.z) < 2.6 && p0().z > KB.z - 1.1 && p0().z < DORM.z1) return { label: kimim.label, run: () => kimim.sit() };
   if (!resting && near(BED_SPOT, 1.0)) return { label: 'Yatağında dinlen', run: () => { faceTo(new THREE.Vector3(BED_X[MY_BED], 0, DORM.z0)); rest(); } };
   if (near(HALL_OUT, 1.3) || near(HALL_IN, 1.3)) return { label: hallDoor.target ? 'Büyük Salon kapısını kapat' : 'Büyük Salon kapısını aç', run: () => {
     faceTo(new THREE.Vector3(HD_XC, 0, S + T / 2)); playOnce('use');
