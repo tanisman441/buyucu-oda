@@ -43,3 +43,17 @@
 @media(pointer:coarse) and (max-width:900px){#start{overflow:auto;padding:16px;box-sizing:border-box;justify-content:flex-start!important}#start .ctl{display:none!important}#start h1{font-size:44px!important}#looks .row{flex-wrap:wrap}}
 @media(max-width:760px){#kb-top{left:14px;top:12px}#kb-top h1{font-size:23px}#kb-log{display:none}#kb-side{width:62px;right:14px;top:66px}#kb-side span{display:none}#kb-cams{left:14px;top:74px;bottom:auto}#kb-cams video{width:104px}#kb-cams #kb-camMe{width:52px}#kb-panel{padding:10px 12px}#kb-panel h2{font-size:21px}}
 .kb-tag.talk{background:#fff6e2;color:#2a1607;font-weight:800;white-space:normal;max-width:260px;text-align:center}
+#kb-panel .decks{margin-top:8px}#kb-panel .decks button{min-height:34px;padding:2px 14px;font-size:14px;border-radius:18px}
+#kb-panel .decks button.sel{border-color:#f5c76a;color:#f5c76a;background:rgba(245,199,106,.14)}
+/* start screen: controls on the left, the wizard and the table on the right */
+#start{align-items:flex-start!important;padding:0 clamp(24px,5vw,84px);box-sizing:border-box;background:linear-gradient(90deg,rgba(12,6,4,.93) 0,rgba(12,6,4,.8) 34%,rgba(12,6,4,.12) 64%,rgba(12,6,4,0) 100%)!important}
+#start h1{font-size:clamp(46px,6vw,84px)!important;font-weight:600!important;line-height:.95;color:#ffe3a3;text-shadow:0 2px 30px rgba(255,170,60,.45)}
+#start .lead{font-size:18px;opacity:.9!important}
+#start #houses{margin:14px 0 6px;justify-content:flex-start;max-width:520px}#start #houses button{min-width:98px}
+#start #looks .row{justify-content:flex-start}#start #looks .row>span{text-align:left}
+#start #kb-nameIn{width:260px;box-sizing:border-box;text-align:left}
+#start #startTxt{background:#f5c76a;color:#2a1607;font-size:20px;font-weight:800;padding:12px 58px;border-radius:12px;box-shadow:0 6px 30px rgba(245,180,80,.35)}
+#start #startTxt:hover{background:#ffd98a}
+#start .ctl{justify-content:flex-start!important;max-width:520px;gap:8px 16px!important;font-size:13px!important;margin-top:18px!important}
+body:has(#start) :is(#hud,#hint,#kb-bInv){visibility:hidden}
+@media(max-width:760px),(max-aspect-ratio:1/1){#start{padding:18px!important;background:linear-gradient(180deg,rgba(12,6,4,.35) 0,rgba(12,6,4,.85) 45%)!important;justify-content:flex-end!important}#start .ctl{display:none!important}}

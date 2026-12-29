@@ -27,7 +27,7 @@ Sonra tarayıcıda `http://localhost:5071` adresini aç.
 
 ## Kimim Ben? masası
 
-Yatakhanede (koridorun doğu ucuna yakın kapı) iki kişilik bir kart oyunu masası var. Masaya yaklaşıp **E: Kimim Ben oyununa başla**.
+Yatakhanede (koridorun doğu ucuna yakın kapı) iki kişilik bir kart oyunu masası var. Masaya yaklaşıp **E: Kimim Ben oyununa başla**. Üç kart modu var: İnsanlar, Hayvanlar, Süper kahramanlar; mod masada, karakter seçilirken değiştirilir.
 Tek başınaysan bilgisayara karşı oynarsın.
 
 Arkadaşlarını çağırmak için **I** tuşuna bas (ya da sağ üstteki **Davet et**), çıkan bağlantıyı gönder. Bağlantıyı açanlar aynı şatoya,

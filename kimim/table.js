@@ -2,7 +2,8 @@
 // Local space: the player sits at +z looking toward -z; the whole set is moved into the dormitory by `at`.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { makeFaces } from './faces.js';
+import { drawCards } from './desteler.js';
+import { furniture } from './model.js';
 
 export const N = 24, COLS = 8, TOP = .8, TZ = -1.17;
 const CW = .108, CHH = .138, UP = -.42, DOWN = 1.5;
@@ -13,16 +14,22 @@ export function createTable({ scene, at, mesh: castleMesh, canvasTex, houses, wo
   const COLORS = Object.fromEntries(Object.entries(houses).map(([k, h]) => [k, [h.a, h.hue, h.b]]));
   const red = new THREE.MeshPhysicalMaterial({ color: 0x7a1414, roughness: .8, sheen: 1, sheenColor: new THREE.Color(0xff6a5a), sheenRoughness: .45 });
 
-  // table
-  mesh(new RoundedBoxGeometry(2.0, .07, 1.36, 4, .025), woodMid, 0, TOP - .035, TZ).userData.solid = true;
-  mesh(new THREE.BoxGeometry(1.8, .1, 1.16), woodDark, 0, TOP - .12, TZ);
-  for (const x of [-.88, .88]) for (const z of [-.56, .56]) mesh(new THREE.CylinderGeometry(.045, .035, TOP - .08, 14), woodDark, x, (TOP - .08) / 2, TZ + z);
+  // table and stool: plain ones first, swapped for the carved models once those have loaded
+  const plain = new THREE.Group(); G.add(plain);
+  const slab = mesh(new RoundedBoxGeometry(2.0, .07, 1.36, 4, .025), woodMid, 0, TOP - .035, TZ); slab.userData.solid = true;
+  mesh(new THREE.BoxGeometry(1.8, .1, 1.16), woodDark, 0, TOP - .12, TZ, plain);
+  furniture().then(([t, s]) => {
+    for (const o of [t, s]) o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; m.material.roughness = .7; m.material.metalness = 0; } });
+    const fit = (o, w, h, d, x, y, z) => { const b = new THREE.Box3().setFromObject(o), c = b.getSize(new THREE.Vector3()); const g = new THREE.Group(); o.position.sub(b.getCenter(new THREE.Vector3())); g.add(o); g.scale.set(w / c.x, h / c.y, d / c.z); g.position.set(x, y + h / 2, z); G.add(g); };
+    fit(t, 2.12, TOP + .004, 1.46, 0, 0, TZ); fit(s, .62, .5, .56, 0, 0, .03); plain.visible = slab.visible = false;
+  }).catch(() => {});
+  for (const x of [-.88, .88]) for (const z of [-.56, .56]) mesh(new THREE.CylinderGeometry(.045, .035, TOP - .08, 14), woodDark, x, (TOP - .08) / 2, TZ + z, plain);
   const cloth = canvasTex(1024, 512, (g, w, h) => {
     g.fillStyle = '#4b0f12'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c3933c'; g.lineWidth = 8; g.strokeRect(18, 18, w - 36, h - 36); g.lineWidth = 2; g.strokeRect(34, 34, w - 68, h - 68);
     g.fillStyle = '#c3933c'; for (let x = 60; x < w - 40; x += 42) for (const y of [52, h - 52]) { g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 8, y); g.lineTo(x, y + 9); g.lineTo(x - 8, y); g.fill(); }
     for (let i = 0; i < 30000; i++) { g.fillStyle = `rgba(${i % 2 ? '0,0,0' : '255,210,170'},.07)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
   });
-  mesh(new RoundedBoxGeometry(1.5, .006, 1.3, 1, .002), [red, red, new THREE.MeshStandardMaterial({ map: cloth, roughness: 1 }), red, red, red], 0, TOP + .003, TZ);
+  mesh(new RoundedBoxGeometry(1.5, .006, 1.3, 1, .002), [red, red, new THREE.MeshStandardMaterial({ map: cloth, roughness: 1 }), red, red, red], 0, TOP + .006, TZ);
   // candle on the table, with a pile of books and a coin purse's worth of coins
   mesh(new THREE.CylinderGeometry(.06, .075, .02, 20), gold, -.72, TOP + .012, -1.3);
   mesh(new THREE.CylinderGeometry(.024, .026, .13, 14), new THREE.MeshStandardMaterial({ color: 0xf3e8d0, roughness: .6, emissive: 0x6a3a10, emissiveIntensity: .3 }), -.72, TOP + .085, -1.3);
@@ -32,8 +39,8 @@ export function createTable({ scene, at, mesh: castleMesh, canvasTex, houses, wo
   for (const x of [-.27, .27]) { mesh(new THREE.CylinderGeometry(.028, .028, 1.35, 12), woodDark, x, .675, -2.52); mesh(new THREE.SphereGeometry(.045, 14, 10), gold, x, 1.38, -2.52); }
   mesh(new RoundedBoxGeometry(.5, .62, .05, 3, .02), red, 0, .98, -2.52);
   mesh(new RoundedBoxGeometry(.6, .07, .5, 3, .025), red, 0, .4, -2.28);
-  mesh(new RoundedBoxGeometry(.5, .07, .36, 3, .025), red, 0, .42, .02);
-  for (const x of [-.2, .2]) for (const z of [-.1, .14]) mesh(new THREE.CylinderGeometry(.025, .02, .4, 10), woodDark, x, .2, z);
+  mesh(new RoundedBoxGeometry(.5, .07, .36, 3, .025), red, 0, .42, .02, plain);
+  for (const x of [-.2, .2]) for (const z of [-.1, .14]) mesh(new THREE.CylinderGeometry(.025, .02, .4, 10), woodDark, x, .2, z, plain);
   // candle flame and the lamp that lights the cards while someone plays
   const sprite = (map, color, opacity = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity })); G.add(s); return s; };
   const flame = sprite(flameTex, 0xffc070), halo = sprite(glowTex, 0xff9a40, .35);
@@ -55,7 +62,7 @@ export function createTable({ scene, at, mesh: castleMesh, canvasTex, houses, wo
   // the portraits are painted a moment after the castle has loaded; until then the cards are blank parchment
   const blank = canvasTex(8, 8, (g, w, h) => { g.fillStyle = '#efe0bd'; g.fillRect(0, 0, w, h); });
   const maps = Array.from({ length: N }, () => blank);
-  const faceM = maps.map(map => new THREE.MeshStandardMaterial({ map, roughness: .55, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .06 }));
+  const faceM = maps.map(map => new THREE.MeshStandardMaterial({ map, color: 0xdcdcdc, roughness: .8, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .06 }));
   const edge = new THREE.MeshStandardMaterial({ color: 0xd8bd86, roughness: .6 });
   const cardGeo = new THREE.BoxGeometry(CW, CHH, .006).translate(0, CHH / 2, 0);
   cardGeo.clearGroups(); cardGeo.addGroup(0, 24, 0); cardGeo.addGroup(24, 6, 1); cardGeo.addGroup(30, 6, 2); // edges, face, back
@@ -106,17 +113,18 @@ export function createTable({ scene, at, mesh: castleMesh, canvasTex, houses, wo
   // ---- people: the same wizard model walks around the castle and sits at the table
   const HAND_REST = new THREE.Vector3(-.3, TOP + .1, -1.84).add(at);
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
-  function makeBody(gltf, model, scale) {
-    const B = n => model.getObjectByName(n), bones = { head: B('head'), up: B('upperarm.r') || B('upperarmr'), low: B('lowerarm.r') || B('lowerarmr'), hand: B('hand.r') || B('handr') };
+  function makeBody(gltf, model, scale, chair = { scale: .54, y: .12 }) {
+    const B = n => model.getObjectByName(n), bones = { head: B('head') || B('Head'), up: B('upperarm.r') || B('upperarmr') || B('RightArm'), low: B('lowerarm.r') || B('lowerarmr') || B('RightForeArm'), hand: B('hand.r') || B('handr') || B('RightHand') };
     const b = { root: new THREE.Group(), model, bones, sitting: null, hover: null, pose: null, hand: HAND_REST.clone(), look: new THREE.Vector3(0, 1.3, 0).add(at), lookTo: new THREE.Vector3(), tails: [] };
     b.root.add(model); b.root.visible = false; scene.add(b.root);
     const mixer = new THREE.AnimationMixer(model), A = {};
     for (const [k, n] of [['idle', 'Idle'], ['walk', 'Walking_A'], ['run', 'Running_A'], ['sit', 'Sit_Chair_Idle'], ['cheer', 'Cheer'], ['hit', 'Hit_A']]) A[k] = mixer.clipAction(gltf.animations.find(a => a.name === n));
     for (const k of ['idle', 'walk', 'run', 'sit']) A[k].play().setEffectiveWeight(0);
+    const base = [bones.head, bones.up, bones.low].map(o => [o, o.quaternion.clone()]);
     let once = null, m = 0, side = 1; const rest = HAND_REST.clone(); // side: 1 = far chair, -1 = near stool
     b.play = k => { once?.stop(); once = A[k]; const n = k === 'cheer' ? 3 : 1; once.reset().setLoop(THREE.LoopRepeat, n).setEffectiveWeight(1).play(); once.u = once.getClip().duration * n; };
     const turn = (bone, q) => { bone.parent.getWorldQuaternion(q2); q1.copy(q2).invert().multiply(q).multiply(q2); bone.quaternion.premultiply(q1); bone.updateMatrixWorld(true); };
-    b.sit = on => { if (b.sitting === on) return; b.sitting = on; model.scale.setScalar(on ? .54 : scale); if (on) { side = on === 'near' ? -1 : 1; b.root.position.set(0, .12, side > 0 ? -2.2 : -.1).add(at); b.root.rotation.y = side > 0 ? 0 : Math.PI; rest.copy(HAND_REST); if (side < 0) rest.set(at.x * 2 - rest.x, rest.y, (at.z + TZ) * 2 - rest.z); b.hand.copy(rest); } else if (b.pose) b.root.position.set(b.pose.x, b.pose.y, b.pose.z); };
+    b.sit = on => { if (b.sitting === on) return; b.sitting = on; model.scale.setScalar(on ? chair.scale : scale); if (on) { side = on === 'near' ? -1 : 1; b.root.position.set(0, chair.y, side > 0 ? -2.2 : -.1).add(at); b.root.rotation.y = side > 0 ? 0 : Math.PI; rest.copy(HAND_REST); if (side < 0) rest.set(at.x * 2 - rest.x, rest.y, (at.z + TZ) * 2 - rest.z); b.hand.copy(rest); } else if (b.pose) b.root.position.set(b.pose.x, b.pose.y, b.pose.z); };
     b.tick = (dt, t) => {
       if (!b.root.visible) return;
       if (once && (once.u -= dt) <= 0) { once.stop(); once = null; }
@@ -129,7 +137,9 @@ export function createTable({ scene, at, mesh: castleMesh, canvasTex, houses, wo
       const walk = b.sitting ? 0 : THREE.MathUtils.clamp(m / 1.2, 0, 1), run = THREE.MathUtils.clamp((m - 1.6) / 1.1, 0, 1);
       A.sit.setEffectiveWeight(b.sitting ? w : 0); A.idle.setEffectiveWeight(b.sitting ? 0 : w * (1 - walk)); A.walk.setEffectiveWeight(w * walk * (1 - run)); A.run.setEffectiveWeight(w * walk * run);
       A.walk.timeScale = THREE.MathUtils.clamp(m / 1.45, .7, 1.3);
+      for (const [o, q] of base) o.quaternion.copy(q); // the mixer skips unchanged values, so undo last frame's turns first
       mixer.update(dt);
+      for (const [o, q] of base) q.copy(o.quaternion);
       b.tails.forEach((o, i) => { o.rotation.x = -.1 - (i ? .55 : .3) * Math.min(1, m / 2.2) * (b.sitting ? 0 : 1); });
       if (!b.sitting) return;
       const over = b.hover !== null;
@@ -146,18 +156,19 @@ export function createTable({ scene, at, mesh: castleMesh, canvasTex, houses, wo
     return b;
   }
 
-  let faces = null; const lit = { k: 0 };
+  let deck = null; const drawn = {}, lit = { k: 0 };
+  function setDeck(id) { // paint a deck's portraits onto the cards (each deck is drawn once)
+    deck = id;
+    (drawn[id] ||= drawCards(id).then(cv => ({ cv, tex: cv.map(c => { const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = renderer.capabilities.getMaxAnisotropy(); return m; }) })))
+      .then(d => { if (deck === id) d.tex.forEach((m, i) => { faceM[i].map = faceM[i].emissiveMap = m; faceM[i].needsUpdate = true; }); }, () => { delete drawn[id]; });
+    return drawn[id];
+  }
   return {
-    mine, theirs, oppSecret, COLORS, makeBody, at,
-    get faces() { return faces; },
-    paint() { // render the 24 portraits and put them on the cards
-      if (faces) return; faces = makeFaces();
-      faces.forEach((c, i) => { const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = renderer.capabilities.getMaxAnisotropy(); faceM[i].map = faceM[i].emissiveMap = m; });
-    },
+    mine, theirs, oppSecret, COLORS, makeBody, at, setDeck,
     tick(dt, t, playing, body) {
       mine.tick(dt); theirs.tick(dt); oppSecret.tick(dt);
-      lit.k += ((playing ? 1 : 0) - lit.k) * Math.min(1, dt * 3); lamp.intensity = 7.5 * lit.k; lamp.shadow.autoUpdate = playing;
-      flame.scale.set(.05 + Math.sin(t * 13) * .006, .1 + Math.sin(t * 17) * .015, 1); glow.intensity = 2.4 + Math.sin(t * 9) * .15;
+      lit.k += ((playing ? 1 : 0) - lit.k) * Math.min(1, dt * 3); lamp.intensity = 4.6 * lit.k; lamp.shadow.autoUpdate = playing;
+      flame.scale.set(.05 + Math.sin(t * 13) * .006, .1 + Math.sin(t * 17) * .015, 1); glow.intensity = 1.1 + Math.sin(t * 9) * .08;
       mark.position.set(0, 1.62 + Math.sin(t * 1.6) * .05, TZ); markGlow.position.copy(mark.position); mark.material.opacity = .95 * (1 - lit.k); markGlow.material.opacity = .3 * (1 - lit.k); mark.scale.x = .42 * (.35 + .65 * Math.abs(Math.cos(t * .9)));
       const over = body?.sitting && body.root.visible && body.hover !== null;
       if (over) { theirs.at(body.hover, v1).sub(at); orb.position.lerp(v1, Math.min(1, dt * 12)); }

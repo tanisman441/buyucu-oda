@@ -1,3 +1,5 @@
 Mage.glb — KayKit Character Pack: Adventurers by Kay Lousberg (kaylousberg.com), CC0 1.0
 https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
 Profesör NPC'si de aynı Mage.glb modelini kullanır (yeniden renklendirilmiş, şapka ve asa açık) — CC0 1.0.
+masa.glb, tabure.glb, profesor.glb, alaz.webp ve kimim/kart/ içindeki 32 portre — bu oyun için Meshy (meshy.ai) ile üretildi.
+kimim/kart/ içindeki diğer 40 portre — tools/kartlar/index.html ile çizildi (özgün).

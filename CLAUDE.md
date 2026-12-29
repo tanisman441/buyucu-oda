@@ -35,7 +35,7 @@ Keep each change small and testable; if a request is large, split it and say wha
 `window.__dbg` exposes helpers (teleport via `__dbg.wiz.root.position`, `setView`, `frame`, …) for debugging — keep it.
 
 `kimim/` (Guess-Who table in the dormitory, created by `createKimim` in index.html): `game.js` rules, bot, HUD, invite link and the friend's
-avatar; `table.js` props, cards and bodies; `faces.js` the 24 characters and 16 questions; `net.js` PeerJS star network (up to 8, the inviter relays messages and grants the two seats, `onSeats`); `kimim.css`. Each side sends
+avatar; `table.js` props, cards and bodies; `desteler.js` the three decks (24 characters + questions each; every character must stay distinguishable by the questions) and card drawing, portraits in `kart/<deck>.jpg` built by `tools/kartlar/` (`index.html?kaydet` draws, `birlestir.py` packs); the deck choice is synced as `set` + `setN` in each side's state; `model.js` the Meshy models (table, stool, professor/Alaz, clips made in code); `lobi.js` the decoration around the table; `net.js` PeerJS star network (up to 8, the inviter relays messages and grants the two seats, `onSeats`); `kimim.css`. Each side sends
 only its own state, the secret card never leaves the browser before the round ends, and everything received is sanitised (`clean`, `pose`).
 Test with two tabs: `__dbg.kimim.dbg`. New top-level files must be added to the `cp` line in `.github/workflows/pages.yml`.
 

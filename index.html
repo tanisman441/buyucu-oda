@@ -94,6 +94,7 @@
 <div id="cross"></div>
 <div id="start">
   <h1>Büyücünün Odası</h1>
+  <p class="lead">Şatoyu gez, arkadaşlarını çağır, Kimim Ben oyna.</p>
   <p id="houseAsk">Binanı seç</p>
   <div id="houses"></div>
   <div id="looks"></div>
@@ -129,6 +130,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as CANNON from 'cannon-es';
 import { createKimim } from './kimim/game.js';
+import { dressLobby } from './kimim/lobi.js';
+import { wizard } from './kimim/model.js';
 
 // ---------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -1948,6 +1951,7 @@ const sfx = (() => {
 // ---------------------------------------------------------------- Kimim Ben: a two-player card table in the dormitory (kimim/*.js)
 const KB = { x: 8.1, z: .4 }, KB_SEAT = new THREE.Vector3(KB.x, 0, KB.z + 1.4);
 box(KB.x - 1.0, KB.x + 1.0, KB.z - 1.4, KB.z + .7);
+const lobbyTick = dressLobby({ scene, mesh, box, canvasTex, houses: HOUSES, gold, woodDark, glowTex, flameTex, room: DORM, table: KB, height: H });
 const nameIn = document.getElementById('kb-nameIn');
 try { nameIn.value = localStorage.getItem('buyucu-ad') || ''; } catch (e) {}
 nameIn.addEventListener('click', e => e.stopPropagation());
@@ -2315,7 +2319,7 @@ document.getElementById('startTxt').addEventListener('click', e => { e.stopPropa
 function startGame() {
   if (started) return;
   if (!house) { const a = document.getElementById('houseAsk'); a.textContent = 'Önce bir bina seç!'; a.style.color = '#f5c76a'; return; }
-  started = true; sfx.init(); const s = document.getElementById('start'); s.style.opacity = 0; setTimeout(() => s.remove(), 600);
+  started = true; wiz.root.position.set(.4, 0, 1.4); facing = Math.PI; camPos.set(0, 0, 0); sfx.init(); const s = document.getElementById('start'); s.style.opacity = 0; setTimeout(() => s.remove(), 600);
   const guest = kimim.invited; if (guest) goToTable();                    // invited friends arrive right beside the table
   kimim.start();
   if (guest || kimim.touch) { if (!kimim.touch) setTimeout(() => toast('Masaya otur, oyun orada', 3200), 700); }
@@ -2714,7 +2718,7 @@ function updateGrab(dt, t) {
 // ---------------------------------------------------------------- wandering NPCs: professor on the terrace, students in the corridor
 // All are clones of the same KayKit Mage (CC0), recoloured. Each wanders slowly between random points
 // inside its own rectangle, avoiding colliders, the other NPCs and the player; E nearby opens the dialogue.
-const npcs = [];
+const npcs = [], PROF_SCALE = 1.45;
 function makeNPC({ name, title, pos, box, speed = .7, lines, avoid = [], seated = null }) {
   const n = { name, title, lines, box, speed, avoid, seated, root: new THREE.Group(), mixer: null, act: {}, ready: false, target: new THREE.Vector3(...pos), wait: 1 + Math.random() * 2, walkW: 0, stuck: 0 };
   n.root.position.set(...pos); n.root.rotation.y = seated ?? Math.random() * 6; scene.add(n.root); npcs.push(n);
@@ -2772,7 +2776,12 @@ function profRecolor(img) {
   return paintAtlas(img, (sx, sy, c) => isRobe(c) ? robe : isCape(c) ? cape : null);
 }
 mageGLB.then(gltf => {
-  dressNPC(prof, gltf, gltf.profScene, profRecolor(gltf.profScene.getObjectByName('Mage_Body').material.map.image), MODEL_SCALE * 1.12, ['Spellbook', 'Spellbook_open', '1H_Wand']);
+  wizard().then(g => { // the Meshy professor, and the same body in violet as the table's bot
+    const m = g.body(false); m.scale.setScalar(PROF_SCALE); prof.root.add(m); prof.mixer = new THREE.AnimationMixer(m);
+    for (const [k, c] of [['idle', 'Idle'], ['walk', 'Walking_A']]) { prof.act[k] = prof.mixer.clipAction(g.animations.find(a => a.name === c)); prof.act[k].play(); }
+    prof.act.walk.setEffectiveWeight(0); prof.act.walk.timeScale = .8; prof.ready = true;
+    kimim.botModel(g, g.body(true), PROF_SCALE, { scale: 1.12, y: .06 });
+  }).catch(() => dressNPC(prof, gltf, gltf.profScene, profRecolor(gltf.profScene.getObjectByName('Mage_Body').material.map.image), MODEL_SCALE * 1.12, ['Spellbook', 'Spellbook_open', '1H_Wand']));
   STUDENTS.forEach((st, k) => {
     const model = gltf.studentScenes[k];
     dressNPC(st.npc, gltf, model, recolor(model.getObjectByName('Mage_Body').material.map.image, HOUSES[st.house], st.ten, st.sac), MODEL_SCALE * .96, ['Mage_Hat', 'Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand']);
@@ -3014,6 +3023,12 @@ function frame() {
   if (hit) want.copy(tgt).addScaledVector(toCam, Math.max(.35, hit.distance - .2));
   if (!camPos.lengthSq()) camPos.copy(want);
   camPos.lerp(want, Math.min(1, dt * 9)); camera.position.copy(camPos); camera.lookAt(tgt);
+  if (!started) { // start screen: the player's wizard poses beside the game table
+    const tall = innerWidth < innerHeight, a = Math.sin(t * .22);
+    p.set(9.3, 0, -.1); facing = 1.2; camPos.set(0, 0, 0);
+    camera.position.set(11.5, 1.75 + Math.sin(t * .31) * .05, .55 + a * .12); camera.lookAt(8.6, tall ? .75 : 1.2, tall ? -.2 : .85 + a * .1);
+  }
+  lobbyTick(t);
   kimim.update(dt, t);   // at the table the game takes over the camera
 
   for (const n of npcs) updateNPC(n, dt);
@@ -3060,7 +3075,7 @@ function frame() {
   dormDoor.open += (dormDoor.target - dormDoor.open) * Math.min(1, dt * 3.2);
   dormPivot.rotation.y = dormDoor.open * 1.75;
   if (window.__bedGlow) window.__bedGlow.material.opacity = .3 + .15 * Math.sin(t * 2.2);
-  if (!dormSeen && p.x > DORM.x0 && p.z < DORM.z1 - .3 && p.z > DORM.z0) { dormSeen = true; sfx.chime(); toast('Yatakhane', 2600); }
+  if (started && !dormSeen && p.x > DORM.x0 && p.z < DORM.z1 - .3 && p.z > DORM.z0) { dormSeen = true; sfx.chime(); toast('Yatakhane', 2600); }
   if (!updateHall.seen && p.z < S - .4 && p.x < HALL.x1) { updateHall.seen = 1; sfx.chime(); toast('Büyük Salon', 2600); }
   // library door, candles, old-book shimmer
   libDoor.open += (libDoor.target - libDoor.open) * Math.min(1, dt * 3.2);

@@ -1,7 +1,7 @@
 // Kimim Ben inside the castle: rules, bot, table HUD, the friend's avatar and the invite link.
 // Each side publishes only its own state object; the secret character stays in this browser until the round is over.
 import * as THREE from 'three';
-import { CH, QS } from './faces.js';
+import { DECKS } from './desteler.js';
 import { N, TOP, TZ, createTable } from './table.js';
 import { connect, MAX } from './net.js';
 
@@ -11,6 +11,7 @@ const store = (s, k, v) => { try { if (v === undefined) return JSON.parse(s.getI
 const touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; // phones cannot walk: they go straight to the table
 
 export function createKimim(ctx) {
+let pref = 'insan', deck = 'insan', { CH, QS } = DECKS.insan; try { const v = localStorage.getItem('kb-deste'); if (DECKS[v]) pref = v; } catch {}
 const { camera, renderer } = ctx, $ = id => document.getElementById('kb-' + id);
 document.body.insertAdjacentHTML('beforeend', `<div id="kb-tags"></div><div class="kb-bubble" id="kb-bOpp"></div>
 <div id="kb-cams"><video id="kb-camOpp" autoplay playsinline hidden></video><video id="kb-camMe" autoplay playsinline muted hidden></video></div>
@@ -28,10 +29,10 @@ const members = new Map(), pool = []; // everyone else in the castle, by network
 const playing = () => mode === 'net' && !!me, nameOf = id => id && id === net?.id ? ctx.name() : members.get(id)?.name || 'Arkadaşın';
 const rival = () => mode === 'bot' ? (botBody.root ? botBody : null) : members.get(playing() ? opId : seats[1])?.body || null;
 const zero = '0'.repeat(N);
-const fresh = (o, round, vs) => ({ pid: o.pid, name: o.name, col: o.col, score: o.score || 0, lost: o.lost || 0, round, vs, closed: zero, ready: false, done: 0, act: '', q: null, a: null, g: null, r: null, rev: null });
+const fresh = (o, round, vs) => ({ pid: o.pid, name: o.name, col: o.col, score: o.score || 0, lost: o.lost || 0, round, vs, set: o.set || pref, setN: o.setN || 0, closed: zero, ready: false, done: 0, act: '', q: null, a: null, g: null, r: null, rev: null });
 
 // ---------------------------------------------------------------- rules
-const linked = () => op && op.vs === me.pid && me.vs === op.pid && op.round === me.round;
+const linked = () => op && op.vs === me.pid && me.vs === op.pid && op.round === me.round && op.set === me.set;
 const myTurn = () => linked() && me.ready && op.ready && ((me.done + op.done) % 2 === 0) === ((me.pid < op.pid) === (me.round % 2 === 1));
 const answered = () => me.q && op?.a?.n === me.q.n ? op.a.v : null;
 const asked = () => me.q && me.q.d === me.done && answered() !== 'idk' ? me.q : null;
@@ -43,14 +44,17 @@ const note = (who, text) => { log.unshift([who, text]); log.length = Math.min(lo
 function clean(s) { // the other browser's state is untrusted input
   if (!s || typeof s !== 'object') return null;
   const n = v => Number.isInteger(v) && v >= 0 && v < 1e6 ? v : 0, str = (v, k) => String(v ?? '').slice(0, k), ix = v => Number.isInteger(v) && v >= 0 && v < N ? v : null;
-  return { pid: str(s.pid, 20), name: str(s.name, 14) || 'Rakip', col: COLORS[s.col] ? s.col : 'kartal', score: n(s.score), lost: n(s.lost), round: n(s.round), vs: s.vs ? str(s.vs, 20) : null, closed: /^[01]{24}$/.test(s.closed) ? s.closed : zero, ready: !!s.ready, done: n(s.done), act: str(s.act, 8),
-    q: s.q ? { n: n(s.q.n), k: Number.isInteger(s.q.k) && QS[s.q.k] ? s.q.k : null, text: str(s.q.text, 90), d: n(s.q.d) } : null, a: s.a ? { n: n(s.a.n), v: ['evet', 'hayir', 'idk'].includes(s.a.v) ? s.a.v : 'idk' } : null,
+  return { pid: str(s.pid, 20), name: str(s.name, 14) || 'Rakip', col: COLORS[s.col] ? s.col : 'kartal', score: n(s.score), lost: n(s.lost), round: n(s.round), vs: s.vs ? str(s.vs, 20) : null, closed: /^[01]{24}$/.test(s.closed) ? s.closed : zero, ready: !!s.ready, set: DECKS[s.set] ? s.set : 'insan', setN: n(s.setN), done: n(s.done), act: str(s.act, 8),
+    q: s.q ? { n: n(s.q.n), k: Number.isInteger(s.q.k) && (DECKS[s.set] || DECKS.insan).QS[s.q.k] ? s.q.k : null, text: str(s.q.text, 90), d: n(s.q.d) } : null, a: s.a ? { n: n(s.a.n), v: ['evet', 'hayir', 'idk'].includes(s.a.v) ? s.a.v : 'idk' } : null,
     g: s.g && ix(s.g.i) !== null ? { n: n(s.g.n), i: s.g.i, d: n(s.g.d) } : null, r: s.r ? { n: n(s.r.n), ok: !!s.r.ok } : null, rev: ix(s.rev) };
 }
 const SAY = { evet: 'Evet!', hayir: 'Hayır!', idk: 'Emin değilim' };
 function receive(raw) {
   const was = op, s = clean(raw); if (!s || !s.pid || s.pid === me.pid) return;
   op = s; theirs.recolor(op.col);
+  if (op.setN > me.setN || (op.setN === me.setN && op.set !== me.set && op.pid < me.pid)) { // the latest choice of deck wins on both sides
+    if (op.set !== me.set) { me.ready = false; sec = psel = null; usedQ = {}; note(op.name, DECKS[op.set].name + ' destesini açtı'); } me.set = op.set; me.setN = op.setN; if (me.vs === op.pid) { publish(); }
+  }
   if (me.vs !== op.pid) { const stale = op.vs === me.pid && (op.ready || op.done || op.round > 1); me = fresh({ ...me, score: 0, lost: 0 }, stale ? op.round + 1 : 1, op.pid); /* a higher round makes a returning rival drop their old game */ sec = over = psel = null; guessing = false; oppSecret.show(null); note(op.name, 'masaya oturdu'); sfx.chime(); publish(); return; }
   if (op.vs !== me.pid) return publish();
   const p = was?.pid === op.pid && was.round === op.round ? was : null;
@@ -88,6 +92,11 @@ function publish() {
 
 const act = {
   choose() { if (psel === null) return; sec = psel; me.ready = true; note('Sen', 'karakterini seçtin'); publish(); },
+  set(id) {
+    if (!DECKS[id]) return; pref = id; try { localStorage.setItem('kb-deste', id); } catch {}
+    if (!me) { render(); return; } if (!['wait', 'pick', 'waitpick'].includes(phase()) || me.set === id) return;
+    me.set = id; me.setN = Math.max(me.setN, op?.setN || 0) + 1; me.ready = false; sec = psel = null; usedQ = {}; publish();
+  },
   random() { psel = Math.random() * N | 0; render(); },
   ask(k) { if (phase() !== 'ask') return; send(QS[k].text, k); },
   free() { const t = draft.trim(); if (!t || phase() !== 'ask') return; draft = ''; send(t.endsWith('?') ? t : t + '?', null); },
@@ -116,11 +125,12 @@ function click(i) {
 // ---------------------------------------------------------------- bot
 const bot = {
   busy: false, gen: 0, sec: 0,
-  start() { this.gen++; this.busy = false; op = null; this.s = fresh({ pid: 'm-bot', name: 'Alaz', col: me.col === 'yilan' ? 'kartal' : 'yilan' }, 1, me.pid); receive({ ...this.s }); },
+  start() { this.gen++; this.busy = false; op = null; this.s = fresh({ pid: 'm-bot', name: 'Alaz', col: me.col === 'yilan' ? 'kartal' : 'yilan', set: me.set, setN: me.setN }, 1, me.pid); receive({ ...this.s }); },
   async kick() { if (this.busy || mode !== 'bot') return; this.busy = true; const g = this.gen; try { while (g === this.gen && mode === 'bot' && await this.act(g)); } finally { if (g === this.gen) this.busy = false; } },
   async act(g) {
     const s = this.s, wait = ms => new Promise(r => setTimeout(r, ms)), out = () => receive(JSON.parse(JSON.stringify(s))), alive = () => g === this.gen && mode === 'bot';
     const left = () => CH.map((_, i) => i).filter(i => s.closed[i] === '0'), shut = i => { s.closed = s.closed.slice(0, i) + '1' + s.closed.slice(i + 1); };
+    if (s.set !== me.set) { s.set = me.set; s.setN = me.setN; s.ready = false; out(); return true; }
     if (s.round < me.round) { this.s = fresh(s, me.round, me.pid); this.sec = Math.random() * N | 0; out(); return true; }
     if (me.lost === s.round && s.rev === null) { s.rev = this.sec; s.score++; out(); return true; }
     if (over) return false;
@@ -151,8 +161,8 @@ const bot = {
 function draw() {
   if (!seated) return boards();
   const p = phase(), name = op ? op.name : 'Rakip', B = (a, t, c = '', d = '') => `<button data-a="${a}" class="${c}" ${d}>${t}</button>`;
-  let h = '', title = 'Kimim Ben?';
-  if (p === 'wait' && !mode) h = `<h2>Kiminle oynayacaksın?</h2><p>Arkadaşın bağlantıya tıklayınca bu odaya gelir.</p><div class="row">${B('invite', 'Arkadaşını davet et', 'go')}${B('bot', 'Bilgisayara karşı')}</div>`;
+  let h = '', title = 'Kimim Ben?'; const decks = `<div class="row decks">${Object.entries(DECKS).map(([id, d]) => B('set:' + id, d.name, (me?.set || pref) === id ? 'sel' : '')).join('')}</div>`;
+  if (p === 'wait' && !mode) h = `<h2>Kiminle oynayacaksın?</h2><p>Arkadaşın bağlantıya tıklayınca bu odaya gelir.</p><div class="row">${B('invite', 'Arkadaşını davet et', 'go')}${B('bot', 'Bilgisayara karşı')}</div>${decks}`;
   else if (watch) {
     const s = seats.map(id => members.get(id)?.last), full = !seats.includes(null), who = seats.filter(Boolean).map(id => esc(nameOf(id)));
     title = 'İzliyorsun';
@@ -160,8 +170,8 @@ function draw() {
   }
   else if (p === 'wait' && up && members.size) h = `<h2>Rakip bekleniyor</h2><p>Şatoda: ${[...members.keys()].map(id => esc(nameOf(id))).join(', ')}. Biri masaya oturunca oyun başlar.</p><div class="row">${B('copy', 'Davet bağlantısını kopyala')}</div>`;
   else if (p === 'wait') h = mode === 'net' ? `<h2>${isHost ? 'Arkadaşın bekleniyor' : 'Arkadaşına bağlanılıyor'}</h2><p>${esc(notice || (isHost ? 'Bu bağlantıyı gönder, açınca buraya gelip karşına oturur.' : 'Birazdan başlıyoruz.'))}</p>${isHost ? `<div class="row"><input id="kb-lnk" readonly aria-label="Davet bağlantısı" value="${esc(link())}" style="flex:1 1 240px;max-width:440px">${B('copy', 'Bağlantıyı kopyala', 'go')}</div>` : ''}` : '';
-  if (p === 'pick') { title = 'Karakterini seç'; h = `<h2>${psel === null ? 'Gizli karakterini seç' : esc(CH[psel].name) + ' olmak ister misin?'}</h2><p>Karttan birine dokun. Rakibin onu bulmaya çalışacak.</p><div class="row">${B('choose', 'Bunu seç', 'go', psel === null ? 'disabled' : '')}${B('random', 'Rastgele')}</div>`; }
-  if (p === 'waitpick') { title = 'Hazırsın'; h = `<h2>${esc(name)} karakterini seçiyor</h2><p>Seçince oyun başlar.</p>`; }
+  if (p === 'pick') { title = 'Karakterini seç'; h = `<h2>${psel === null ? 'Gizli karakterini seç' : esc(CH[psel].name) + ' olmak ister misin?'}</h2><p>Karttan birine dokun. Rakibin onu bulmaya çalışacak.</p><div class="row">${B('choose', 'Bunu seç', 'go', psel === null ? 'disabled' : '')}${B('random', 'Rastgele')}</div>${decks}`; }
+  if (p === 'waitpick') { title = 'Hazırsın'; h = `<h2>${esc(name)} karakterini seçiyor</h2><p>Seçince oyun başlar.</p>${decks}`; }
   if (p === 'answer') { title = 'Soru sana'; const q = owed(); h = `<h2>${esc(q.text)}</h2><p>${esc(name)} senin karakterini soruyor: ${CH[sec].name}</p><div class="row">${B('answer:evet', 'Evet', 'go')}${B('answer:hayir', 'Hayır', 'go')}${q.k === null ? B('answer:idk', 'Emin değilim') : ''}</div>`; }
   if (p === 'their') { title = 'Sıra: ' + name; h = `<h2>${esc(name)} ${op.g && op.g.d === op.done ? 'tahmin ediyor' : op.q && op.q.d === op.done ? 'kartlarını kapatıyor' : 'düşünüyor'}</h2><p>Bu arada kendi kartlarını açıp kapatabilirsin.</p>`; }
   if (p === 'ask' && guessing) { title = 'Tahmin'; h = `<h2>${gsel === null ? 'Kim olduğunu düşünüyorsun?' : 'Tahminin: ' + CH[gsel].name}</h2><p>Karta dokun. Yanlışsa sıra rakibine geçer.</p><div class="row">${B('fire', 'Tahmin et', 'go', gsel === null ? 'disabled' : '')}${B('cancel', 'Vazgeç')}</div>`; }
@@ -178,7 +188,7 @@ function draw() {
   $('title').textContent = title;
   $('score').textContent = op ? `${me.name} ${me.score} : ${op.score} ${op.name}` : '';
   $('log').innerHTML = log.map(([w, t]) => `<div><b>${esc(w)}</b> ${esc(t)}</div>`).join('');
-  const show = sec ?? psel; $('side').hidden = show === null; if (show !== null && table.faces && $('mineImg').dataset.i !== String(show)) { $('mineImg').dataset.i = show; $('mineImg').src = table.faces[show].toDataURL('image/jpeg', .9); $('mineImg').alt = CH[show].name; }
+  const show = sec ?? psel; $('side').hidden = show === null; if (show !== null && $('mineImg').dataset.i !== deck + show) { const id = deck, k = id + show; $('mineImg').dataset.i = k; $('mineImg').alt = CH[show].name; table.setDeck(id).then(d => { if (d && $('mineImg').dataset.i === k) $('mineImg').src = d.cv[show].toDataURL('image/jpeg', .9); }, () => {}); }
   $('bCam').hidden = !(playing() && op); $('bUp').textContent = watch ? 'İzlemeyi bırak' : 'Masadan kalk';
   boards();
   if (op?.ready && !over && linked()) oppSecret.show(-1);
@@ -266,13 +276,14 @@ function onSeats(s) { // the host's word on who sits where
 function layout() { // rivals always sit across; for everyone else seat 0 is the near chair and seat 1 the far one
   for (const [id, m] of members) { const k = seats.indexOf(id); m.body?.sit(k < 0 ? null : playing() || k === 1 ? 'far' : 'near'); }
 }
+function useDeck(id) { if (id === deck && useDeck.on) return; useDeck.on = true; deck = id; ({ CH, QS } = DECKS[id]); table.setDeck(id).catch(() => {}); }
 function boards() {
-  const [a, b] = me ? [me, op] : seats.map(id => members.get(id)?.last);
+  const [a, b] = me ? [me, op] : seats.map(id => members.get(id)?.last); useDeck(a?.set || b?.set || pref);
   mine.set(a ? a.closed : zero); theirs.set(b ? b.closed : zero);
   if (!me) { if (a && a.col !== boards.a) mine.recolor(boards.a = a.col); if (b && b.col !== boards.b) theirs.recolor(boards.b = b.col); } else boards.a = boards.b = null;
 }
 function heardState(id, f, raw) {
-  const s = clean(raw), p = f.last; if (!s || !seats.includes(id)) return; f.last = s;
+  const s = clean(raw), p = f.last; if (!s || !seats.includes(id)) return; f.last = s; if (!me) useDeck(s.set);
   if (playing()) { if (id === opId) receive(raw); return; }
   if (p?.pid === s.pid && p.round === s.round) { // spectators hear the questions and answers too
     const say = t => { f.say = t; f.sayT = performance.now() + 6000; note(f.name, t); };
@@ -291,7 +302,7 @@ function sendHover(i) { if (playing() && i !== sentI && performance.now() - sent
 // ---------------------------------------------------------------- sitting down, watching and standing up
 function seatNet() {
   mode = 'net'; log = []; usedQ = {}; psel = gsel = null; guessing = false; op = null; opId = null;
-  if (saved?.code === code && saved.me) { me = { ...saved.me, name: ctx.name(), col: ctx.house() }; sec = saved.sec; over = saved.over; } else { me = fresh({ pid: rid(10), name: ctx.name(), col: ctx.house() }, 1, null); sec = over = null; }
+  if (saved?.code === code && saved.me) { me = { ...saved.me, set: DECKS[saved.me.set] ? saved.me.set : 'insan', setN: saved.me.setN || 0, name: ctx.name(), col: ctx.house() }; sec = saved.sec; over = saved.over; } else { me = fresh({ pid: rid(10), name: ctx.name(), col: ctx.house() }, 1, null); sec = over = null; }
   mine.recolor(me.col); publish();
 }
 function camOff() { if ($('camMe').hidden) return; net?.camera(false); $('camMe').srcObject = null; $('camMe').hidden = true; $('bCam').textContent = 'Kameramı aç'; }
@@ -303,7 +314,7 @@ function startWatch() { leaveSeat(); mode = 'net'; watch = true; want = false; l
 function startBot() { mode = 'bot'; log = []; usedQ = {}; psel = gsel = null; guessing = false; me = fresh({ pid: rid(10), name: ctx.name(), col: ctx.house() }, 1, null); sec = over = null; mine.recolor(me.col); if (botBody.root) { botBody.root.visible = true; botBody.sit('far'); } bot.start(); }
 function leaveBot() { if (mode !== 'bot') return; bot.gen++; bot.busy = false; mode = null; op = me = null; sec = over = null; botBody.hover = null; if (botBody.root) botBody.root.visible = false; oppSecret.show(null); mine.set(zero); theirs.set(zero); $('bOpp').classList.remove('on'); }
 function sit() {
-  if (seated) return; seated = true; html = ''; document.exitPointerLock?.(); table.paint(); sfx.init(); ctx.onSit(false); document.body.classList.add('kb-on'); $('game').hidden = false; $('inv').hidden = true;
+  if (seated) return; seated = true; html = ''; document.exitPointerLock?.(); sfx.init(); ctx.onSit(false); document.body.classList.add('kb-on'); $('game').hidden = false; $('inv').hidden = true;
   eye.copy(camera.position).sub(table.at); at.set(0, 1, TZ); at.lerp(eye, .3); hov = -1;
   if (!net) mine.recolor(ctx.house());
   else if (!seats.includes(null)) startWatch();
@@ -367,9 +378,10 @@ setInterval(() => {
 }, 80);
 
 return {
-  get seated() { return seated; }, get invited() { const c = location.hash.match(/^#oda=([a-z0-9]{6})$/)?.[1]; return c && !(saved?.code === c && saved.host) ? c : null; }, touch, sit, stand, update, openInvite, paint: table.paint,
+  get seated() { return seated; }, get invited() { const c = location.hash.match(/^#oda=([a-z0-9]{6})$/)?.[1]; return c && !(saved?.code === c && saved.host) ? c : null; }, touch, sit, stand, update, openInvite, paint: () => render(),
   get label() { return net && !seats.includes(null) ? 'Kimim Ben oyununu izle' : 'Kimim Ben oyununa başla'; },
-  models(g, avatar, botModel) { gltf = g; makeAvatar = avatar; botBody = table.makeBody(g, botModel, .64); for (const m of members.values()) embody(m); layout(); if (mode === 'bot') { botBody.root.visible = true; botBody.sit('far'); } },
+  botModel(g, model, scale, chair) { const old = botBody; botBody = table.makeBody(g, model, scale, chair); if (old.root) { old.root.visible = false; botBody.hover = old.hover; } if (mode === 'bot') { botBody.root.visible = true; botBody.sit('far'); } },
+  models(g, avatar, botModel) { gltf = g; makeAvatar = avatar; if (!botBody.root) botBody = table.makeBody(g, botModel, .64); for (const m of members.values()) embody(m); layout(); if (mode === 'bot') { botBody.root.visible = true; botBody.sit('far'); } },
   start() { started = true; const c = location.hash.match(/^#oda=([a-z0-9]{6})$/)?.[1]; if (c) join(c, saved?.code === c && !!saved.host); sync(); if (touch) { ctx.toTable(); sit(); } },
   dbg: { act, click, get s() { return { me, op, sec, over, mode, up, code, seated, watch, members, seats, opId, id: net?.id, botBody, phase: me ? phase() : null, bot }; } },
 };
