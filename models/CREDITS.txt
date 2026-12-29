@@ -3,3 +3,11 @@ https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
 Profesör NPC'si de aynı Mage.glb modelini kullanır (yeniden renklendirilmiş, şapka ve asa açık) — CC0 1.0.
 masa.glb, tabure.glb, profesor.glb, alaz.webp ve kimim/kart/ içindeki 32 portre — bu oyun için Meshy (meshy.ai) ile üretildi.
 kimim/kart/ içindeki diğer 40 portre — tools/kartlar/index.html ile çizildi (özgün).
+
+oda/*.glb and doku/*.webp (furniture, props and photographed materials; resized and recompressed)
+  Poly Haven, https://polyhaven.com - licence CC0
+  Models: GothicBed_01, GothicCabinet_01, GothicCommode_01, ClassicNightstand_01, ArmChair_01, Ottoman_01, Chandelier_03,
+  lantern_chandelier_01, large_castle_door, wooden_bookshelf_worn, vintage_grandfather_clock_01, fancy_picture_frame_01,
+  hanging_picture_frame_01, marble_bust_01, gothic_statue, kite_shield, wine_barrel_01, wooden_crate_01,
+  antique_ceramic_vase_01, brass_pot_01, dining_chair_02, wooden_table_02
+  Textures: castle_brick_07, medieval_blocks_02 (colours muted), old_wood_floor, dark_wooden_planks, cobblestone_floor_08, velour_velvet

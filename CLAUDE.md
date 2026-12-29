@@ -39,6 +39,10 @@ avatar; `table.js` props, cards and bodies; `desteler.js` the three decks (24 ch
 only its own state, the secret card never leaves the browser before the round ends, and everything received is sanitised (`clean`, `pose`).
 Test with two tabs: `__dbg.kimim.dbg`. New top-level files must be added to the `cp` line in `.github/workflows/pages.yml`.
 
+`oda/oda.js` (`furnish()`) dresses the castle with CC0 Poly Haven models (`models/oda/*.glb`) and materials (`models/doku/*.webp`). It hides the plain
+built-in pieces tagged `eski('<kind>', mesh)` in index.html once the better model has loaded (they stay as physics bodies and as the fallback), adds
+colliders for new furniture and returns the per-frame function that draws only rooms that can be seen. After placing furniture, check that every star, spot and door is still reachable.
+
 ## Rules
 
 - No bundler, no npm install for the game; pin CDN versions exactly.

@@ -132,6 +132,7 @@ import * as CANNON from 'cannon-es';
 import { createKimim } from './kimim/game.js';
 import { dressLobby } from './kimim/lobi.js';
 import { wizard } from './kimim/model.js';
+import { furnish } from './oda/oda.js';
 
 // ---------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -172,6 +173,7 @@ function canvasTex(w, h, draw, { srgb = true, rep = [1, 1] } = {}) {
 }
 const add = (m, parent = scene) => { m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
 const solid = m => (m.userData.solid = true, m);
+const eski = (k, m) => (m.userData.eski = k, m), kal = (m, p = true) => (m.userData.kal = p, m); // eski: hidden once oda/oda.js has its better model; kal: kept
 const loose = (m, mass, kind = 'wood') => (m.userData.dyn = mass, m.userData.kind = kind, m);
 const mesh = (geo, mat, x = 0, y = 0, z = 0, parent = scene) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return add(m, parent); };
 
@@ -447,7 +449,7 @@ function folds(w, h, n, depth) {
 
 // four-poster bed
 {
-  const bx = -2.2, bz = -2.35, bw = 1.5, bl = 2.2, grp = new THREE.Group(); grp.position.set(bx, 0, bz); scene.add(grp);
+  const bx = -2.2, bz = -2.35, bw = 1.5, bl = 2.2, grp = eski('kYatak', new THREE.Group()); grp.position.set(bx, 0, bz); scene.add(grp);
   mesh(new RoundedBoxGeometry(bw, .32, bl, 3, .04), woodDark, 0, .3, 0, grp);
   mesh(new RoundedBoxGeometry(bw - .1, .22, bl - .1, 4, .08), linen, 0, .55, 0, grp);
   const blanket = mesh(new RoundedBoxGeometry(bw - .02, .1, bl * .66, 4, .05), red, 0, .66, .36, grp);
@@ -490,7 +492,7 @@ const curtains = [];
 
 // trunk at the foot of the bed
 {
-  const g = new THREE.Group(); g.position.set(-2.2, 0, -0.85); scene.add(g); g.userData.dynGroup = 18; g.userData.kind = 'wood';
+  const g = new THREE.Group(); g.position.set(-2.2, 0, -0.85); scene.add(g); eski('kSandik', g); g.userData.dynGroup = 18; g.userData.kind = 'wood';
   mesh(new RoundedBoxGeometry(.9, .45, .5, 3, .04), new THREE.MeshStandardMaterial({ map: grain(18, 22, 8), roughness: .7 }), 0, .23, 0, g);
   const lid = mesh(new THREE.CylinderGeometry(.25, .25, .9, 20, 1, false, 0, Math.PI), new THREE.MeshStandardMaterial({ map: grain(18, 22, 9), roughness: .7 }), 0, .45, 0, g); lid.rotation.z = Math.PI / 2; lid.scale.set(1, 1, 1);
   lid.rotation.set(0, 0, Math.PI / 2); lid.rotation.y = 0; lid.scale.z = 1; lid.scale.x = .45;
@@ -502,9 +504,9 @@ const curtains = [];
 const WAND_DESK = new THREE.Vector3(-2.95, .83, 1.0);
 {
   const dx = -3.1, dz = 1.3, top = .8;
-  solid(mesh(new RoundedBoxGeometry(.75, .06, 1.35, 2, .02), woodMid, dx, top - .03, dz));
-  for (const ox of [-.32, .32]) for (const oz of [-.6, .6]) solid(mesh(new THREE.BoxGeometry(.06, top - .06, .06), woodMid, dx + ox, (top - .06) / 2, dz + oz));
-  mesh(new THREE.BoxGeometry(.6, .18, .05), woodMid, dx, top - .15, dz - .6);
+  eski('kMasa', solid(mesh(new RoundedBoxGeometry(.75, .06, 1.35, 2, .02), woodMid, dx, top - .03, dz)));
+  for (const ox of [-.32, .32]) for (const oz of [-.6, .6]) eski('kMasa', solid(mesh(new THREE.BoxGeometry(.06, top - .06, .06), woodMid, dx + ox, (top - .06) / 2, dz + oz)));
+  eski('kMasa', mesh(new THREE.BoxGeometry(.6, .18, .05), woodMid, dx, top - .15, dz - .6));
   // books
   const bookCols = [0x6b1d1d, 0x1f3b5a, 0x2d4a2a, 0x5a3b1a, 0x3e2a4f];
   let y = top;
@@ -519,7 +521,7 @@ const WAND_DESK = new THREE.Vector3(-2.95, .83, 1.0);
   mesh(new THREE.CylinderGeometry(.06, .07, .02, 16), gold, dx - .15, top + .01, dz - .2);
   mesh(new THREE.CylinderGeometry(.025, .025, .16, 12), new THREE.MeshStandardMaterial({ color: 0xf3e8d0, roughness: .6, emissive: 0x6a3a10, emissiveIntensity: .25 }), dx - .15, top + .1, dz - .2);
   // chair
-  const ch = new THREE.Group(); ch.position.set(-2.45, 0, dz); scene.add(ch); ch.userData.dynGroup = 3.5; ch.userData.kind = 'wood';
+  const ch = new THREE.Group(); ch.position.set(-2.45, 0, dz); scene.add(ch); eski('kSandalye', ch); ch.userData.dynGroup = 3.5; ch.userData.kind = 'wood';
   mesh(new RoundedBoxGeometry(.45, .05, .45, 2, .015), woodMid, 0, .47, 0, ch);
   for (const ox of [-.19, .19]) for (const oz of [-.19, .19]) mesh(new THREE.BoxGeometry(.04, .46, .04), woodMid, ox, .23, oz, ch);
   for (const oz of [-.19, .19]) mesh(new THREE.BoxGeometry(.04, .55, .04), woodMid, .19, .75, oz, ch);
@@ -550,7 +552,7 @@ const FIRE = new THREE.Vector3(S - .35, .2, .2);
 const firePts = [];
 {
   const z = .2, fs = new THREE.MeshStandardMaterial({ map: stoneMap.clone(), bumpMap: stoneBump, bumpScale: 3, roughness: .9, color: 0xc8bba8 });
-  fs.map.repeat.set(1, 1);
+  fs.map.repeat.set(1, 1); fs.name = 'tugla';
   const soot = new THREE.MeshStandardMaterial({ color: 0x120c09, roughness: 1 });
   mesh(new THREE.BoxGeometry(.6, 1.15, .4), fs, S - .3, .575, z - .85);
   mesh(new THREE.BoxGeometry(.6, 1.15, .4), fs, S - .3, .575, z + .85);
@@ -573,8 +575,8 @@ const firePts = [];
     g.fillStyle = '#1b1a20'; g.fillRect(w * .62, h * .28, 10, h * .3); g.beginPath(); g.moveTo(w * .62 - 4, h * .28); g.lineTo(w * .62 + 5, h * .16); g.lineTo(w * .62 + 14, h * .28); g.fill();
     g.fillRect(w * .66, h * .36, 22, h * .22);
   });
-  const frame = mesh(new THREE.BoxGeometry(.06, .75, 1.0), gold, S - .43, 2.35, z);
-  const pic = mesh(new THREE.PlaneGeometry(.88, .63), new THREE.MeshStandardMaterial({ map: art, roughness: .7 }), S - .465, 2.35, z); pic.rotation.y = -Math.PI / 2;
+  const frame = eski('sTablo', mesh(new THREE.BoxGeometry(.06, .75, 1.0), gold, S - .43, 2.35, z));
+  const pic = mesh(new THREE.PlaneGeometry(.88, .63), new THREE.MeshStandardMaterial({ map: art, roughness: .7 }), S - .465, 2.35, z); pic.rotation.y = -Math.PI / 2; eski('sTablo', pic);
   // candlesticks on the mantel
   for (const oz of [-.95, .95]) {
     mesh(new THREE.CylinderGeometry(.05, .07, .04, 12), gold, S - .4, 1.69, z + oz);
@@ -823,13 +825,13 @@ const corrFill = new THREE.PointLight(0xb8c8e8, 2.5, 9, 2); corrFill.position.se
       g.fillStyle = 'rgba(30,20,15,.85)'; g.beginPath(); g.ellipse(w / 2, h * .28, w * .2, h * .08, 0, Math.PI, 0); g.fill();
       const R = rng(k + 3); for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(0,0,0,${R() * .15})`; g.fillRect(R() * w, R() * h, 2, 2); }
     });
-    mesh(new THREE.BoxGeometry(.95, 1.25, .06), frameM, x, 2.3, S + T + .03);
-    const pm = mesh(new THREE.PlaneGeometry(.8, 1.08), new THREE.MeshStandardMaterial({ map: t, roughness: .75 }), x, 2.3, S + T + .065); pm.castShadow = false;
+    eski('kTablo', mesh(new THREE.BoxGeometry(.95, 1.25, .06), frameM, x, 2.3, S + T + .03));
+    const pm = mesh(new THREE.PlaneGeometry(.8, 1.08), new THREE.MeshStandardMaterial({ map: t, roughness: .75 }), x, 2.3, S + T + .065); pm.castShadow = false; eski('kTablo', pm);
   });
   // suits of armour between the windows
   const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: .28, metalness: .95 });
   for (const x of [-4.5 + 2.0, 3.0]) {
-    const g = new THREE.Group(); g.position.set(x, 0, CZ1 - .45); g.rotation.y = Math.PI; scene.add(g);
+    const g = new THREE.Group(); g.position.set(x, 0, CZ1 - .45); g.rotation.y = Math.PI; scene.add(g); eski('zirh', g);
     mesh(new THREE.BoxGeometry(.6, .12, .45), stoneMat, 0, .06, 0, g);
     for (const sx of [-1, 1]) { mesh(new THREE.CylinderGeometry(.07, .08, .8, 10), steel, sx * .11, .55, 0, g); mesh(new THREE.BoxGeometry(.13, .08, .22), steel, sx * .11, .16, .04, g); }
     mesh(new THREE.CylinderGeometry(.22, .17, .62, 12), steel, 0, 1.25, 0, g);
@@ -1179,7 +1181,7 @@ let hallCandles = null;
   mesh(new THREE.BoxGeometry(3.2, .72, .04), red, 0, .38, .36, ht);
   for (const sx of [-1.45, 1.45]) solid(mesh(new THREE.BoxGeometry(.08, .74, .6), woodDark, sx, .37, 0, ht));
   for (const [cx, big] of [[-1, 0], [0, 1], [1, 0]]) {
-    const c = new THREE.Group(); c.position.set(cx, 0, -.55); ht.add(c);
+    const c = new THREE.Group(); c.position.set(cx, 0, -.55); ht.add(c); eski('hKoltuk', c).userData.big = big;
     mesh(new THREE.BoxGeometry(.5, .07, .48), big ? gold : woodDark, 0, .5, 0, c);
     mesh(new THREE.BoxGeometry(.5, big ? 1.5 : 1.1, .07), big ? gold : woodDark, 0, .5 + (big ? .75 : .55), -.22, c);
     for (const [lx, lz] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) mesh(new THREE.BoxGeometry(.05, .5, .05), woodDark, lx, .25, lz, c);
@@ -1259,7 +1261,7 @@ let dormPivot = null, dormSeen = false, resting = false;
   // beds
   const linen = new THREE.MeshStandardMaterial({ color: 0xeee6d6, roughness: .9 });
   BED_X.forEach((bx, k) => {
-    const g = new THREE.Group(); g.position.set(bx, 0, z0 + 1.05); scene.add(g);      // bed centre; head at the south wall
+    const g = new THREE.Group(); g.position.set(bx, 0, z0 + 1.05); scene.add(g); eski('dYatak', g);      // bed centre; head at the south wall
     solid(mesh(new THREE.BoxGeometry(1.0, .3, 1.95), woodDark, 0, .3, 0, g));
     mesh(new RoundedBoxGeometry(.92, .16, 1.85, 2, .05), linen, 0, .52, 0, g);
     mesh(new RoundedBoxGeometry(.96, .08, 1.3, 2, .03), dormA, 0, .6, .3, g);
@@ -1275,13 +1277,13 @@ let dormPivot = null, dormSeen = false, resting = false;
     for (const pz of [-1.0, 1.0]) mesh(new THREE.BoxGeometry(1.08, .22, .03), dormA, 0, 2.08, pz, g);
     mesh(new THREE.BoxGeometry(1.08, .03, .035), dormB, 0, 1.98, 1.0, g);
     // nightstand with a candle, trunk at the foot
-    const ns = new THREE.Group(); ns.position.set(bx + .78, 0, z0 + .3); scene.add(ns);
+    const ns = new THREE.Group(); ns.position.set(bx + .8, 0, z0 + .3); scene.add(ns); eski('dSehpa', ns);
     solid(mesh(new THREE.BoxGeometry(.42, .55, .4), woodMid, 0, .275, 0, ns));
     mesh(new THREE.BoxGeometry(.3, .03, .02), dormB, 0, .4, .205, ns);
-    mesh(new THREE.CylinderGeometry(.03, .035, .14, 10), linen, 0, .62, 0, ns);
+    kal(mesh(new THREE.CylinderGeometry(.03, .035, .14, 10), linen, 0, .62, 0, ns));
     const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffa040 }));
-    fl.position.set(bx + .78, .75, z0 + .3); fl.scale.set(.045, .09, 1); scene.add(fl);
-    const tr = new THREE.Group(); tr.position.set(bx, 0, z0 + 2.3); scene.add(tr);
+    fl.position.set(bx + .8, .75, z0 + .3); fl.scale.set(.045, .09, 1); scene.add(fl);
+    const tr = new THREE.Group(); tr.position.set(bx, 0, z0 + 2.3); scene.add(tr); eski('dSandik', tr);
     solid(mesh(new RoundedBoxGeometry(.85, .42, .45, 2, .03), woodMid, 0, .21, 0, tr));
     for (const sx of [-.3, .3]) mesh(new THREE.BoxGeometry(.05, .43, .46), dormB, sx, .21, 0, tr);
     box(bx - .55, bx + 1.0, z0, z0 + 2.55);
@@ -1290,7 +1292,7 @@ let dormPivot = null, dormSeen = false, resting = false;
       const pen = canvasTex(128, 192, (g2, w, h) => { g2.fillStyle = '#fff'; g2.beginPath(); g2.moveTo(0, 0); g2.lineTo(w, 0); g2.lineTo(w, h * .75); g2.lineTo(w / 2, h); g2.lineTo(0, h * .75); g2.fill(); g2.fillStyle = '#c8963a'; g2.font = 'bold 90px Georgia, serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('✦', w / 2, h * .42); });
       const pm = new THREE.MeshStandardMaterial({ map: pen, color: 0xffffff, transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .8 });
       dormRug.userData.pen = pm;
-      mesh(new THREE.PlaneGeometry(.45, .68), pm, 0, 1.68, 1.04, g).castShadow = false;
+      kal(mesh(new THREE.PlaneGeometry(.45, .68), pm, 0, 1.68, 1.04, g), [0, 2.45, -.92]).castShadow = false;
       const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd27a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .45 }));
       glow.position.set(0, 1.0, -.6); glow.scale.setScalar(.8); g.add(glow); window.__bedGlow = glow;
     }
@@ -2901,10 +2903,10 @@ function updateNPC(n, dt) {
 // ---- ten golden stars hidden around the school (E to collect); collected ones are remembered in localStorage
 const STARS = [
   [2.6, 1.0, -2.6, 'kule odası, pencerenin yanı'], [1.4, 2.78, 3.25, 'kule odası, kitaplığın üstü'],
-  [-8.55, 1.0, 4.25, 'koridorun batı köşesi'], [-2.5, 2.3, 7.05, 'zırhın başının üstü'],
+  [-8.55, 1.0, 4.25, 'koridorun batı köşesi'], [-2.5, 2.3, 7.05, 'büstün üstü'],
   [-25.6, 1.0, 4.3, 'teras, teleskobun yanı'], [-18.6, 1.0, 7.4, 'teras, çimenlik'],
   [10.6, 1.05, 4.35, 'kütüphane, okuma masası'], [-7.5, 1.5, -3.85, 'Büyük Salon, öğretmen masası'],
-  [11.4, 1.0, 1.7, 'yatakhane, köşe'], [-4.1, 1.0, 12.6, 'derslik, arka köşe'],
+  [11.4, 1.0, 1.7, 'yatakhane, köşe'], [-4.0, 1.0, 10.4, 'derslik, en arka sıra'],
 ];
 const starState = { got: new Set(), meshes: [] };
 try { for (const k of JSON.parse(localStorage.getItem('buyucu-yildizlar') || '[]')) if (k >= 0 && k < STARS.length) starState.got.add(k); } catch (e) {}
@@ -3194,13 +3196,18 @@ function frame() {
   else if (Q[quest].id === 'prof' && p.z < S) { hk.textContent = 'E'; ht.textContent = 'Kapıyı aç, koridordan terasa git'; }
   else { hk.textContent = 'Tab'; ht.textContent = 'Bölümün hedeflerini görmek için bas'; }
 
+  seeRooms?.(p);
   rayMat.uniforms.uTime.value = t; grade.uniforms.uTime.value = t;
   if (LITE) renderer.render(scene, camera); else composer.render();
   requestAnimationFrame(frame);
 }
 // compile shaders before the first frame (in parallel where the browser supports it) so the page
 // stays responsive behind the loading screen instead of freezing inside the first render
-renderer.compileAsync(scene, camera).catch(() => {}).then(() => {
+let seeRooms = null;
+const dressed = furnish({ scene, box, mats: { stone: stoneMat, flag: flagMat, floor: floorMat, woodDark, woodMid, red, ceilMesh: ceil }, maps: { floor: floorMap, ceil: ceilMap }, S, H, T, CX0, CZ1, DORM, HALL, HD_XC, BED_X, dormA, dormB, gold, glowTex, canvasTex, folds, rooms: [
+  { x0: -S, x1: S, z0: -S, z1: S, door: doorState }, { ...HALL, door: hallDoor }, { ...DORM, z1: S, door: dormDoor }, { x0: CX1 + T, x1: LX1, z0: LZ0, z1: LZ1, door: libDoor },
+  { ...CLASS, door: classDoor }, { ...POT, door: potDoor }] }).then(f => { seeRooms = f; }, e => console.error('oda', e));
+Promise.race([dressed, new Promise(r => setTimeout(r, 9000))]).then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => {
   frame();
   setTimeout(kimim.paint, 1500);   // paint the card portraits once the castle is on screen
   requestAnimationFrame(() => { const l = document.getElementById('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 800); });

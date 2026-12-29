@@ -9,7 +9,7 @@ export function dressLobby({ scene, mesh, box, canvasTex, houses, gold, woodDark
   const flames = [], cGeo = new THREE.CylinderGeometry(.026, .03, .17, 12), fly = [];
   const candle = (x, y, z, parent) => { const c = mesh(cGeo, wax, x, y, z, parent); c.castShadow = false; return c; };
   // chandelier: two iron rings on chains
-  const cx = table.x, cz = table.z, cy = 3.05;
+  const cx = table.x, cz = table.z, cy = 3.05, n0 = scene.children.length;
   for (const [R, y, n] of [[.82, cy, 10], [.45, cy + .32, 6]]) {
     const ring = mesh(new THREE.TorusGeometry(R, .028, 12, 64), iron, cx, y, cz); ring.rotation.x = Math.PI / 2;
     for (let i = 0; i < n; i++) {
@@ -20,6 +20,7 @@ export function dressLobby({ scene, mesh, box, canvasTex, houses, gold, woodDark
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4, p = new THREE.Vector3(cx + Math.cos(a) * R, y, cz + Math.sin(a) * R), q = new THREE.Vector3(cx, y + .55, cz), m = mesh(new THREE.CylinderGeometry(.009, .009, p.distanceTo(q), 6), iron); m.position.copy(p).lerp(q, .5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.sub(p).normalize()); }
   }
   mesh(new THREE.CylinderGeometry(.014, .014, height - cy - .5, 8), iron, cx, (height + cy + .5) / 2, cz); mesh(new THREE.SphereGeometry(.09, 20, 14), gold, cx, cy + .02, cz);
+  for (const o of scene.children.slice(n0)) o.userData.eski = 'avize'; // oda/oda.js hangs a better one
   const light = new THREE.PointLight(0xffc27a, 3.4, 8, 1.6); light.position.set(cx, cy - .35, cz); scene.add(light);
   // strings between the walls: lanterns and pennants in the four house colours
   const hs = Object.values(houses), V = THREE.Vector3;
@@ -51,7 +52,7 @@ export function dressLobby({ scene, mesh, box, canvasTex, houses, gold, woodDark
   });
   // two armchairs for the people waiting their turn
   const chair = (x, z, ry, h) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g); g.userData.eski = 'koltuk';
     const m = new THREE.MeshPhysicalMaterial({ color: h.a, roughness: .7, sheen: 1, sheenColor: new THREE.Color(h.a).lerp(new THREE.Color('#fff'), .45), sheenRoughness: .4 }), R = (w, hh, d, r) => new RoundedBoxGeometry(w, hh, d, 5, r);
     mesh(R(.74, .24, .7, .09), m, 0, .3, 0, g); mesh(R(.6, .16, .58, .07), m, 0, .46, .05, g); const b = mesh(R(.74, .86, .2, .1), m, 0, .78, -.3, g); b.rotation.x = -.12;
     for (const s of [-1, 1]) { mesh(R(.17, .4, .7, .08), m, s * .38, .46, 0, g); const w = mesh(R(.14, .5, .3, .06), m, s * .35, .92, -.2, g); w.rotation.y = s * -.25; for (const q of [-.25, .27]) mesh(new THREE.CylinderGeometry(.035, .025, .18, 10), woodDark, s * .3, .09, q, g); }
