@@ -127,12 +127,12 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as CANNON from 'cannon-es';
 import { createKimim } from './kimim/game.js';
 import { dressLobby } from './kimim/lobi.js';
 import { wizard } from './kimim/model.js';
 import { furnish } from './oda/oda.js';
+import { students, HEIGHT } from './oda/kisi.js';
 
 // ---------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -600,11 +600,11 @@ for (let i = 0; i < 14; i++) { const s = new THREE.Sprite(new THREE.SpriteMateri
 
 // cauldron
 {
-  const g = new THREE.Group(); g.position.set(2.55, 0, 2.05); scene.add(g);
+  const g = new THREE.Group(); g.position.set(2.55, 0, 2.05); scene.add(g); eski('kazan', g);
   const pot = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: .35, metalness: .7 });
   const c = mesh(new THREE.SphereGeometry(.32, 24, 16, 0, Math.PI * 2, .55, Math.PI - .55), pot, 0, .34, 0, g); c.material.side = THREE.DoubleSide;
   mesh(new THREE.TorusGeometry(.17, .03, 8, 24), pot, 0, .62, 0, g).rotation.x = Math.PI / 2;
-  const brew = mesh(new THREE.CircleGeometry(.16, 24), new THREE.MeshStandardMaterial({ color: 0x3fb06a, emissive: 0x2fae5a, emissiveIntensity: 1.2, roughness: .2 }), 0, .58, 0, g); brew.rotation.x = -Math.PI / 2;
+  const brew = mesh(new THREE.CircleGeometry(.16, 24), new THREE.MeshStandardMaterial({ color: 0x3fb06a, emissive: 0x2fae5a, emissiveIntensity: 1.2, roughness: .2 }), 0, .58, 0, g); brew.rotation.x = -Math.PI / 2; kal(brew);
   for (let i = 0; i < 3; i++) { const a = i * 2.1; mesh(new THREE.CylinderGeometry(.025, .02, .14, 6), pot, Math.cos(a) * .22, .05, Math.sin(a) * .22, g); }
   var brewLight = new THREE.PointLight(0x4fe08a, .9, 2.5, 2); brewLight.position.set(2.55, .9, 2.05); scene.add(brewLight);
   box(2.15, 2.95, 1.65, 2.45);
@@ -798,9 +798,10 @@ const torches = [];
   const iron = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: .4, metalness: .8 });
   [[-8.0, S + T, 1], [-4.5, CZ1, -1], [-0.2, S + T, 1], [3.6, CZ1, -1], [6.2, S + T, 1]].forEach(([x, z, dir]) => {
     const zz = z + dir * .12;
-    mesh(new THREE.BoxGeometry(.12, .2, .05), iron, x, 2.05, z + dir * .03);
-    const arm = mesh(new THREE.CylinderGeometry(.025, .02, .3, 8), iron, x, 2.15, zz); arm.rotation.x = dir * .7;
-    mesh(new THREE.CylinderGeometry(.07, .035, .14, 10), iron, x, 2.3, z + dir * .2);
+    const tg = new THREE.Group(); scene.add(tg); eski('mesale', tg); tg.userData.at = [x, z, dir];
+    mesh(new THREE.BoxGeometry(.12, .2, .05), iron, x, 2.05, z + dir * .03, tg);
+    const arm = mesh(new THREE.CylinderGeometry(.025, .02, .3, 8), iron, x, 2.15, zz, tg); arm.rotation.x = dir * .7;
+    mesh(new THREE.CylinderGeometry(.07, .035, .14, 10), iron, x, 2.3, z + dir * .2, tg);
     const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffa040 }));
     f.position.set(x, 2.5, z + dir * .2); f.scale.set(.16, .3, 1); scene.add(f);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xff8a30, opacity: .45 }));
@@ -844,12 +845,12 @@ const corrFill = new THREE.PointLight(0xb8c8e8, 2.5, 9, 2); corrFill.position.se
     box(x - .35, x + .35, CZ1 - .75, CZ1);
   }
   // window bench with a few books (loose)
-  solid(mesh(new RoundedBoxGeometry(1.4, .1, .45, 2, .03), woodMid, -.5, .45, CZ1 - .3));
-  for (const sx of [-1, 1]) solid(mesh(new THREE.BoxGeometry(.08, .42, .4), woodMid, -.5 + sx * .6, .21, CZ1 - .3));
+  eski('kSira', solid(mesh(new RoundedBoxGeometry(1.4, .1, .45, 2, .03), woodMid, -.5, .45, CZ1 - .3)));
+  for (const sx of [-1, 1]) eski('kSira', solid(mesh(new THREE.BoxGeometry(.08, .42, .4), woodMid, -.5 + sx * .6, .21, CZ1 - .3)));
   box(-1.25, .25, CZ1 - .55, CZ1);
   [0x6b1d1d, 0x1f3b5a, 0x2d4a2a].forEach((c, i) => loose(mesh(new RoundedBoxGeometry(.26, .06, .2, 2, .01), new THREE.MeshStandardMaterial({ color: c, roughness: .7 }), -.8, .53 + i * .065, CZ1 - .3), .45, 'book'));
   // a wooden stool to kick around
-  const st = new THREE.Group(); st.position.set(5.6, 0, 6.4); scene.add(st); st.userData.dynGroup = 2.5; st.userData.kind = 'wood';
+  const st = new THREE.Group(); st.position.set(5.6, 0, 6.4); scene.add(st); eski('tabure', st); st.userData.dynGroup = 2.5; st.userData.kind = 'wood';
   mesh(new THREE.CylinderGeometry(.2, .2, .05, 16), woodMid, 0, .45, 0, st);
   for (let i = 0; i < 3; i++) { const a = i * 2.09; const lg = mesh(new THREE.CylinderGeometry(.025, .03, .45, 6), woodMid, Math.cos(a) * .13, .22, Math.sin(a) * .13, st); lg.rotation.set(Math.sin(a) * .15, 0, -Math.cos(a) * .15); }
 }
@@ -892,27 +893,27 @@ floorPlane(TX0, CX0 + .02, TZ0, TZ1, flagMat);
     M.compose(new THREE.Vector3(GX + Math.cos(a) * r, 0, GZ + Math.sin(a) * r), q, sc); grass.setMatrixAt(i, M);
     grass.setColorAt(i, col.setHSL(.2 + R() * .08, .45 + R() * .2, .22 + R() * .18));
   }
-  grass.receiveShadow = true; scene.add(grass);
+  grass.receiveShadow = true; scene.add(grass); eski('cim', grass);
   const petals = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.045, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .6 }), 420);
   const fc = [0xffffff, 0xf7e37a, 0xf2a2c0, 0xb79ae8, 0xffd2a0];
   for (let i = 0; i < 420; i++) {
     const a = R() * Math.PI * 2, r = Math.sqrt(R()) * (GR - .2);
     M.makeTranslation(GX + Math.cos(a) * r, .22 + R() * .2, GZ + Math.sin(a) * r); petals.setMatrixAt(i, M); petals.setColorAt(i, col.set(fc[(R() * fc.length) | 0]));
   }
-  petals.castShadow = true; scene.add(petals);
+  petals.castShadow = true; scene.add(petals); eski('cim', petals);
   // stylised tree
   const bark = new THREE.MeshStandardMaterial({ color: 0x5a3c24, roughness: .9 });
-  const trunk = mesh(new THREE.CylinderGeometry(.16, .3, 3.0, 10), bark, GX + .3, 1.5, GZ - .5); trunk.rotation.z = .08;
-  const br = mesh(new THREE.CylinderGeometry(.07, .12, 1.4, 8), bark, GX + .9, 2.7, GZ - .4); br.rotation.z = -.8;
+  const trunk = mesh(new THREE.CylinderGeometry(.16, .3, 3.0, 10), bark, GX + .3, 1.5, GZ - .5); trunk.rotation.z = .08; eski('agac', trunk);
+  const br = mesh(new THREE.CylinderGeometry(.07, .12, 1.4, 8), bark, GX + .9, 2.7, GZ - .4); br.rotation.z = -.8; eski('agac', br);
   const leaf = new THREE.MeshStandardMaterial({ color: 0x5f8f3a, roughness: .8, flatShading: false });
   [[0, 3.6, 0, 1.5], [1.1, 3.3, .3, 1.15], [-.9, 3.4, -.2, 1.2], [.3, 4.4, -.4, 1.1], [.5, 3.2, -1.1, 1.0], [-.4, 3.0, .9, .95]].forEach(([x, y, z, r]) => {
-    const m = mesh(new THREE.SphereGeometry(r, 28, 20), leaf, GX + .3 + x, y, GZ - .5 + z); m.scale.y = .85;
+    const m = mesh(new THREE.SphereGeometry(r, 28, 20), leaf, GX + .3 + x, y, GZ - .5 + z); m.scale.y = .85; eski('agac', m);
     const p = m.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); v.multiplyScalar(1 + .09 * Math.sin(v.x * 7 + v.y * 5) * Math.sin(v.z * 6)); p.setXYZ(i, v.x, v.y, v.z); } m.geometry.computeVertexNormals();
   });
   box(GX - .1, GX + .7, GZ - .9, GZ - .1);
   // benches, lamp posts, telescope
   for (const [x, z, ry] of [[-16.6, 12.8, 0], [-21.5, 12.8, 0], [-14, -1.5, Math.PI]]) {
-    const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry; scene.add(b);
+    const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry; scene.add(b); eski('tBank', b);
     solid(mesh(meterBox(1.8, .12, .5), stoneMat, 0, .45, 0, b));
     for (const sx of [-1, 1]) solid(mesh(meterBox(.25, .4, .45), stoneMat, sx * .7, .2, 0, b));
     box(x - 1, x + 1, z - .35, z + .35);
@@ -921,7 +922,7 @@ floorPlane(TX0, CX0 + .02, TZ0, TZ1, flagMat);
   window.__lamps = [];
   for (const [x, z] of [[-12, 1], [-15.2, 10.6], [-23, 1], [-23, 11]]) {
     mesh(new THREE.CylinderGeometry(.06, .09, 2.6, 8), lampM, x, 1.3, z);
-    mesh(new THREE.BoxGeometry(.28, .32, .28), lampM, x, 2.75, z);
+    eski('direk', mesh(new THREE.BoxGeometry(.28, .32, .28), lampM, x, 2.75, z));
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffc070, opacity: .55 }));
     gl.position.set(x, 2.75, z); gl.scale.setScalar(.7); scene.add(gl); window.__lamps.push(gl);
     box(x - .15, x + .15, z - .15, z + .15);
@@ -934,9 +935,9 @@ floorPlane(TX0, CX0 + .02, TZ0, TZ1, flagMat);
   // loose crates and pumpkins to play with
   const crateT = canvasTex(256, 256, (g, w) => { g.fillStyle = '#8a6036'; g.fillRect(0, 0, w, w); g.strokeStyle = '#4a2e14'; g.lineWidth = 14; g.strokeRect(7, 7, w - 14, w - 14); g.beginPath(); g.moveTo(10, 10); g.lineTo(w - 10, w - 10); g.stroke(); const R = rng(2); for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(40,20,5,${R() * .3})`; g.lineWidth = 1; const y = R() * w; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + (R() - .5) * 6); g.stroke(); } });
   const crateM = new THREE.MeshStandardMaterial({ map: crateT, roughness: .8 });
-  [[-14.9, .3, 14.6, .6], [-15.6, .3, 14.9, .6], [-15.25, .9, 14.75, .6], [-25.4, .25, -3.6, .5]].forEach(([x, y, z, s]) => loose(mesh(new THREE.BoxGeometry(s, s, s), crateM, x, y, z), 5, 'wood'));
+  [[-14.9, .3, 14.6, .6], [-15.6, .3, 14.9, .6], [-15.25, .9, 14.75, .6], [-25.4, .25, -3.6, .5]].forEach(([x, y, z, s]) => { const g = new THREE.Group(); g.position.set(x, y - s / 2, z); scene.add(g); eski('kasa', g); g.userData.size = s; g.userData.dynGroup = 5; g.userData.kind = 'wood'; mesh(new THREE.BoxGeometry(s, s, s), crateM, 0, s / 2, 0, g); });
   const pumpkinM = new THREE.MeshStandardMaterial({ color: 0xe0782a, roughness: .6 });
-  [[-15.5, 8.8, .32], [-16.3, 9.4, .24], [-19.8, 2.4, .28]].forEach(([x, z, r]) => { const m = loose(mesh(new THREE.SphereGeometry(r, 18, 12), pumpkinM, x, r * .8, z), 3, 'wood'); m.scale.y = .8; });
+  [[-15.5, 8.8, .5], [-16.3, 9.6, .5], [-19.8, 2.4, .5]].forEach(([x, z, w], i) => { const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g); eski('sepet', g); g.userData.no = i; g.userData.dynGroup = 3; g.userData.kind = 'wood'; mesh(new THREE.BoxGeometry(w, .3, w), pumpkinM, 0, .15, 0, g); });
 }
 
 // ---- sky dome with a sea of clouds, distant towers, drifting cloud banks
@@ -1060,7 +1061,7 @@ const inLibrary = p => p.x > CX1 + T + .3 && p.z > LZ0 && p.z < LZ1;
     if (Math.abs(Math.sin(ry)) > .5) box(x - dep / 2 - .02, x + dep / 2, z - half, z + half); else box(x - half, x + half, z - dep / 2, z + dep / 2);
     return g;
   });
-  books.count = nb; books.castShadow = books.receiveShadow = true; scene.add(books);
+  books.count = nb; books.castShadow = books.receiveShadow = true; scene.add(books); eski('kitap', books).userData.rows = gs.flatMap(g => ROWS.map(y => [g, y]));
   // the four old books: sticking out a little, with a faint golden shimmer; spot = where to stand
   const oldM = new THREE.MeshStandardMaterial({ color: 0x6a3a1a, roughness: .5, emissive: 0x3a2008, emissiveIntensity: .6 });
   [[1, 2], [3, 3], [6, 1], [2, 1]].forEach(([si, row], k) => {
@@ -1077,8 +1078,8 @@ const inLibrary = p => p.x > CX1 + T + .3 && p.z > LZ0 && p.z < LZ1;
   window.__libFlames = [];
   for (const z of [4.35, 6.95]) {
     const x = 10.2, tg = new THREE.Group(); tg.position.set(x, 0, z); scene.add(tg);
-    solid(mesh(new RoundedBoxGeometry(1.5, .07, .8, 2, .02), woodMid, 0, .76, 0, tg));
-    for (const [lx, lz] of [[-.65, -.32], [.65, -.32], [-.65, .32], [.65, .32]]) solid(mesh(new THREE.BoxGeometry(.07, .73, .07), woodDark, lx, .365, lz, tg));
+    eski('oMasa', solid(mesh(new RoundedBoxGeometry(1.5, .07, .8, 2, .02), woodMid, 0, .76, 0, tg)));
+    for (const [lx, lz] of [[-.65, -.32], [.65, -.32], [-.65, .32], [.65, .32]]) eski('oMasa', solid(mesh(new THREE.BoxGeometry(.07, .73, .07), woodDark, lx, .365, lz, tg)));
     const ob = mesh(new THREE.BoxGeometry(.42, .03, .3), parch, -.25, .81, .05, tg); ob.rotation.y = .2;
     mesh(new THREE.BoxGeometry(.25, .05, .18), new THREE.MeshStandardMaterial({ color: 0x1f3b5a, roughness: .7 }), .35, .815, -.15, tg).rotation.y = -.4;
     mesh(new THREE.CylinderGeometry(.035, .04, .2, 12), new THREE.MeshStandardMaterial({ color: 0xf0e6cc, roughness: .6 }), .5, .89, .2, tg);
@@ -1158,7 +1159,7 @@ let hallCandles = null;
   const plates = new THREE.InstancedMesh(plateGeo, gold, 40), gobs = new THREE.InstancedMesh(gobGeo, gold, 40); let np = 0;
   const M = new THREE.Matrix4();
   for (const tx of [-7.9, -5.4]) {
-    const g = new THREE.Group(); g.position.set(tx, 0, .7); scene.add(g);
+    const g = new THREE.Group(); g.position.set(tx, 0, .7); scene.add(g); eski('uMasa', g);
     solid(mesh(new RoundedBoxGeometry(.8, .07, 3.4, 2, .02), woodMid, 0, .76, 0, g));
     for (const lz of [-1.55, 0, 1.55]) solid(mesh(new THREE.BoxGeometry(.6, .72, .08), woodDark, 0, .36, lz, g));
     for (const sx of [-1, 1]) {
@@ -1171,22 +1172,22 @@ let hallCandles = null;
     }
     box(tx - .8, tx + .8, -1.05, 2.45);
   }
-  plates.count = gobs.count = np; for (const im of [plates, gobs]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+  plates.count = gobs.count = np; for (const im of [plates, gobs]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); } eski('tabak', plates); eski('kadeh', gobs);
   // raised high table for the teachers + lectern in front
   stoneBox(x0, x1, 0, .3, z0, -3.2);
   mesh(new THREE.BoxGeometry(x1 - x0 - .02, .04, .1), gold, (x0 + x1) / 2, .3, -3.22).castShadow = false;
   box(x0, x1, z0, -3.15);
   const ht = new THREE.Group(); ht.position.set(HD_XC, .3, -3.85); scene.add(ht);
-  solid(mesh(new RoundedBoxGeometry(3.2, .08, .75, 2, .02), woodDark, 0, .78, 0, ht));
+  eski('yMasa', solid(mesh(new RoundedBoxGeometry(3.2, .08, .75, 2, .02), woodDark, 0, .78, 0, ht)));
   mesh(new THREE.BoxGeometry(3.2, .72, .04), red, 0, .38, .36, ht);
-  for (const sx of [-1.45, 1.45]) solid(mesh(new THREE.BoxGeometry(.08, .74, .6), woodDark, sx, .37, 0, ht));
+  for (const sx of [-1.45, 1.45]) eski('yMasa', solid(mesh(new THREE.BoxGeometry(.08, .74, .6), woodDark, sx, .37, 0, ht)));
   for (const [cx, big] of [[-1, 0], [0, 1], [1, 0]]) {
     const c = new THREE.Group(); c.position.set(cx, 0, -.55); ht.add(c); eski('hKoltuk', c).userData.big = big;
     mesh(new THREE.BoxGeometry(.5, .07, .48), big ? gold : woodDark, 0, .5, 0, c);
     mesh(new THREE.BoxGeometry(.5, big ? 1.5 : 1.1, .07), big ? gold : woodDark, 0, .5 + (big ? .75 : .55), -.22, c);
     for (const [lx, lz] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) mesh(new THREE.BoxGeometry(.05, .5, .05), woodDark, lx, .25, lz, c);
   }
-  const lec = new THREE.Group(); lec.position.set(HD_XC, 0, -2.75); scene.add(lec);
+  const lec = new THREE.Group(); lec.position.set(HD_XC, 0, -2.75); scene.add(lec); eski('kursu', lec);
   solid(mesh(new THREE.CylinderGeometry(.08, .16, 1.05, 12), gold, 0, .525, 0, lec));
   const top = solid(mesh(new THREE.BoxGeometry(.6, .05, .42), gold, 0, 1.1, 0, lec)); top.rotation.x = .35;
   mesh(new THREE.SphereGeometry(.09, 12, 10), gold, 0, 1.25, -.22, lec);   // a little golden owl head on the lectern
@@ -1341,7 +1342,7 @@ const practice = { score: 0, resetAt: 0 };
   for (const x of [-12.6, -11.4, -10.2]) {
     const z = -3.6, base = new THREE.Group(); base.position.set(x, 0, z); scene.add(base);
     mesh(new THREE.BoxGeometry(.7, .06, .12), wood, 0, .03, 0, base); mesh(new THREE.BoxGeometry(.12, .06, .7), wood, 0, .03, -.15, base);
-    const pv = new THREE.Group(); pv.position.set(0, .06, 0); base.add(pv);              // tips over around its foot
+    const pv = new THREE.Group(); pv.position.set(0, .06, 0); base.add(pv); eski('hedef', pv);              // tips over around its foot
     mesh(new THREE.CylinderGeometry(.045, .05, 1.2, 8), wood, 0, .6, -.06, pv);
     const leg = mesh(new THREE.BoxGeometry(.06, 1.25, .06), wood, 0, .55, -.35, pv); leg.rotation.x = .45;
     const disc = mesh(new THREE.CylinderGeometry(.42, .42, .16, 28), [straw, faceM, straw], 0, 1.25, 0, pv); disc.rotation.x = Math.PI / 2;
@@ -1446,21 +1447,21 @@ let classPivot = null, classSeen = false, boardIdx = 0;
   mesh(new THREE.BoxGeometry(.03, .03, .1), new THREE.MeshStandardMaterial({ color: 0xf4f2ea }), x0 + .12, 1.115, CLASS_BOARD_SPOT.z + .6);
   // teacher's desk (north-west corner) with a stool and a lectern by the board
   const td = new THREE.Group(); td.position.set(-7.7, 0, 12.15); scene.add(td);
-  solid(mesh(new RoundedBoxGeometry(1.5, .07, .75, 2, .02), woodMid, 0, .8, 0, td));
-  for (const sx of [-.68, .68]) solid(mesh(new THREE.BoxGeometry(.08, .78, .68), woodDark, sx, .39, 0, td));
-  mesh(new THREE.BoxGeometry(1.3, .6, .03), woodDark, 0, .48, .34, td);
+  eski('oDesk', solid(mesh(new RoundedBoxGeometry(1.5, .07, .75, 2, .02), woodMid, 0, .8, 0, td)));
+  for (const sx of [-.68, .68]) eski('oDesk', solid(mesh(new THREE.BoxGeometry(.08, .78, .68), woodDark, sx, .39, 0, td)));
+  eski('oDesk', mesh(new THREE.BoxGeometry(1.3, .6, .03), woodDark, 0, .48, .34, td));
   mesh(new THREE.BoxGeometry(.3, .06, .22), new THREE.MeshStandardMaterial({ color: 0x5a1d1d, roughness: .7 }), -.4, .87, -.05, td);
   mesh(new THREE.SphereGeometry(.1, 16, 12), new THREE.MeshPhysicalMaterial({ color: 0xc0e0ff, roughness: .05, transmission: .5, thickness: .2 }), .45, .93, 0, td);
   box(-8.5, -6.9, 11.75, 12.55);
   // pupils' desks: three rows facing the board, two columns
   const deskG = new THREE.Group(); scene.add(deskG);
   for (const x of [-6.3, -5.2, -4.1]) for (const z of [9.3, 11.5]) {
-    const g = new THREE.Group(); g.position.set(x, 0, z); deskG.add(g);
+    const g = new THREE.Group(); g.position.set(x, 0, z); deskG.add(g); eski('dSira', g);
     solid(mesh(new THREE.BoxGeometry(.5, .05, 1.1), woodMid, 0, .74, 0, g));
     solid(mesh(new THREE.BoxGeometry(.45, .66, .05), woodDark, 0, .36, -.5, g)); solid(mesh(new THREE.BoxGeometry(.45, .66, .05), woodDark, 0, .36, .5, g));
     solid(mesh(new THREE.BoxGeometry(.3, .04, 1.0), woodMid, .5, .45, 0, g));                     // bench behind
     for (const lz of [-.42, .42]) solid(mesh(new THREE.BoxGeometry(.24, .43, .05), woodDark, .5, .215, lz, g));
-    mesh(new THREE.BoxGeometry(.2, .02, .28), new THREE.MeshStandardMaterial({ color: 0xe8d8b0, roughness: .9 }), -.05, .775, -.2, g).rotation.y = .2;
+    kal(mesh(new THREE.BoxGeometry(.2, .02, .28), new THREE.MeshStandardMaterial({ color: 0xe8d8b0, roughness: .9 }), -.05, .775, -.2, g)).rotation.y = .2;
     box(x - .28, x + .68, z - .58, z + .58);
   }
   const cl = new THREE.PointLight(0xfff0d8, 6, 10, 2); cl.position.set(-6.2, 3.3, 10.4); scene.add(cl);
@@ -1602,10 +1603,10 @@ let potPivot = null, potSeen = false;
   // cauldrons with glowing brew, bubbles and rising steam
   const pot = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, roughness: .35, metalness: .7, side: THREE.DoubleSide });
   for (const c of CAULDRONS) {
-    const g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.scale.setScalar(1.45); scene.add(g);
+    const g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.scale.setScalar(1.45); scene.add(g); eski('kazan', g);
     mesh(new THREE.SphereGeometry(.32, 24, 16, 0, Math.PI * 2, .55, Math.PI - .55), pot, 0, .34, 0, g);
     mesh(new THREE.TorusGeometry(.17, .03, 8, 24), pot, 0, .62, 0, g).rotation.x = Math.PI / 2;
-    const brew = mesh(new THREE.CircleGeometry(.16, 24), new THREE.MeshStandardMaterial({ color: c.col, emissive: c.col, emissiveIntensity: 1.1, roughness: .2 }), 0, .58, 0, g); brew.rotation.x = -Math.PI / 2; brew.castShadow = false;
+    const brew = mesh(new THREE.CircleGeometry(.16, 24), new THREE.MeshStandardMaterial({ color: c.col, emissive: c.col, emissiveIntensity: 1.1, roughness: .2 }), 0, .58, 0, g); brew.rotation.x = -Math.PI / 2; kal(brew); brew.castShadow = false;
     for (let i = 0; i < 3; i++) { const a = i * 2.1; mesh(new THREE.CylinderGeometry(.025, .02, .14, 6), pot, Math.cos(a) * .22, .05, Math.sin(a) * .22, g); }
     // embers under the pot
     const em = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff6a20, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55 })); em.position.set(c.x, .08, c.z); em.scale.setScalar(.6); scene.add(em);
@@ -1628,18 +1629,18 @@ let potPivot = null, potSeen = false;
     for (const lz of [-.95, .95]) mesh(new THREE.BoxGeometry(.3, 2.15, .04), woodDark, sx, 1.07, sz + lz);
     box(Math.min(sx, sx - dir * .2) - .16, Math.max(sx, sx - dir * .2) + .16, sz - 1, sz + 1);
   }
-  bottles.count = necks.count = nb; for (const im of [bottles, necks]) { im.castShadow = true; scene.add(im); }
+  bottles.count = necks.count = nb; for (const im of [bottles, necks]) { im.castShadow = true; scene.add(im); eski('sise', im); }
   // work table (north wall) with mortar, scale, an open book and a few flasks
   const tg = new THREE.Group(); tg.position.set(.3, 0, z1 - .55); scene.add(tg);
-  solid(mesh(new RoundedBoxGeometry(1.9, .07, .7, 2, .02), woodMid, 0, .82, 0, tg));
-  for (const [lx, lz] of [[-.85, -.28], [.85, -.28], [-.85, .28], [.85, .28]]) solid(mesh(new THREE.BoxGeometry(.07, .8, .07), woodDark, lx, .4, lz, tg));
+  eski('iMasa', solid(mesh(new RoundedBoxGeometry(1.9, .07, .7, 2, .02), woodMid, 0, .82, 0, tg)));
+  for (const [lx, lz] of [[-.85, -.28], [.85, -.28], [-.85, .28], [.85, .28]]) eski('iMasa', solid(mesh(new THREE.BoxGeometry(.07, .8, .07), woodDark, lx, .4, lz, tg)));
   const stone = new THREE.MeshStandardMaterial({ color: 0x8a8680, roughness: .8 });
   mesh(new THREE.CylinderGeometry(.11, .08, .12, 16), stone, -.6, .92, 0, tg); const pestle = mesh(new THREE.CylinderGeometry(.02, .03, .22, 8), stone, -.56, 1.0, .02, tg); pestle.rotation.z = .5;
   mesh(new THREE.BoxGeometry(.4, .03, .3), new THREE.MeshStandardMaterial({ color: 0xe8d8b0, roughness: .9 }), 0, .87, .05, tg).rotation.y = -.15;
   for (const [fx, c] of [[.45, 0x48e070], [.6, 0xff4070], [.72, 0x30a0ff]]) { mesh(new THREE.SphereGeometry(.07, 14, 10), new THREE.MeshStandardMaterial({ color: c, roughness: .1, emissive: c, emissiveIntensity: .35 }), fx, .93, -.1, tg); mesh(new THREE.CylinderGeometry(.02, .02, .1, 8), new THREE.MeshStandardMaterial({ color: 0xd8e8e0, roughness: .2 }), fx, 1.04, -.1, tg); }
   box(.3 - 1.0, .3 + 1.0, z1 - .95, z1);
   // ingredients cabinet (north-east corner): drawers, glass doors, jars on top
-  const cg = new THREE.Group(); cg.position.set(x1 - .7, 0, z1 - .3); scene.add(cg);
+  const cg = new THREE.Group(); cg.position.set(x1 - .7, 0, z1 - .3); scene.add(cg); eski('iDolap', cg);
   solid(mesh(new THREE.BoxGeometry(1.2, 2.3, .55), woodDark, 0, 1.15, 0, cg));
   const knob = new THREE.MeshStandardMaterial({ color: 0xc8963a, roughness: .35, metalness: .85 });
   for (let r = 0; r < 4; r++) for (let c2 = 0; c2 < 3; c2++) { mesh(new THREE.BoxGeometry(.34, .18, .02), woodMid, -.38 + c2 * .38, .3 + r * .22, -.285, cg); mesh(new THREE.SphereGeometry(.02, 8, 6), knob, -.38 + c2 * .38, .3 + r * .22, -.3, cg); }
@@ -2067,12 +2068,12 @@ for (const [k, h] of Object.entries(HOUSES)) {
 
 // character look (skin tone, hair colour, hair style), remembered as JSON under 'buyucu-karakter'
 const LOOKS = {
-  tip: { label: 'Karakter', opts: { ogrenci: ['Genç büyücü'], bilge: ['Bilge dede'] } },
+  tip: { label: 'Karakter', opts: { bilge: ['Bilge dede'], kiz: ['Kız öğrenci'], erkek: ['Erkek öğrenci'] } },
   ten: { label: 'Ten', opts: { acik: ['Açık', '#f5bc97'], bugday: ['Buğday', '#d99a6c'], esmer: ['Esmer', '#a86d45'], koyu: ['Koyu', '#6a4128'] } },
   sac: { label: 'Saç rengi', opts: { siyah: ['Siyah', '#2a2629'], kahve: ['Kahverengi', '#5a3a22'], kizil: ['Kızıl', '#a0441c'], sari: ['Sarı', '#d6b25e'] } },
-  stil: { label: 'Saç stili', opts: { kisa: ['Kısa'], uzun: ['Uzun'], topuz: ['Topuz'] } },
+  stil: { label: 'Saç stili', opts: { kapuson: ['Kapüşon'], kisa: ['Kısa'], uzun: ['Uzun'], topuz: ['Topuz'] } },
 };
-const look = { tip: 'bilge', ten: 'acik', sac: 'siyah', stil: 'kisa' };
+const look = { tip: 'bilge', ten: 'acik', sac: 'kahve', stil: 'kapuson' };
 try { const v = JSON.parse(localStorage.getItem('buyucu-karakter') || '{}'); for (const k in look) if (LOOKS[k].opts[v[k]]) look[k] = v[k]; } catch (e) {}
 function chooseLook(k, v) {
   look[k] = v;
@@ -2095,29 +2096,23 @@ for (const [k, g] of Object.entries(LOOKS)) {
 document.getElementById('looks').classList.toggle('bilge', look.tip === 'bilge');
 
 // ---------------------------------------------------------------- character
-// KayKit "Mage" (CC0, Kay Lousberg) restyled as a young Hogwarts student:
-// hat hidden, robe recoloured black, cape scarlet, plus round glasses, scar and a house scarf.
-const MODEL_SCALE = .64;
-const newWizard = () => ({ tails: [], bodyMats: [], baseImg: null });
-const wiz = { root: new THREE.Group(), mixer: null, act: {}, ready: false, wand: null, tip: null, oneShot: null, tails: [], bodyMats: [], baseImg: null };
+// Three bodies to choose from: the sage (kimim/model.js) and two students (oda/kisi.js).
+const wiz = { root: new THREE.Group(), mixer: null, act: {}, ready: false, wand: null, tip: null, oneShot: null };
 scene.add(wiz.root);
-// the player's bodies: 'ogrenci' (KayKit student) and 'bilge' (the Meshy sage); setBody() puts on the chosen one
 const rigs = {}, SAGE_SCALE = 1.3;
 function setBody() {
-  const r = rigs[look.tip] || rigs.ogrenci; if (!r) return;
-  r.paint?.(house || 'aslan'); if (wiz.rig === r) return;
+  const r = rigs[look.tip] || Object.values(rigs)[0]; if (!r) return;
+  r.paint(house || 'aslan', look); if (wiz.rig === r) return;
   const os = wiz.oneShot; if (os) { os.action.stop(); if (!os.fired) os.onMid?.(); wiz.oneShot = null; }
   const armed = !!wiz.wand?.visible; for (const o of Object.values(rigs)) o.model.visible = o === r;
-  wiz.rig = r; for (const k of ['mixer', 'act', 'wand', 'tip']) wiz[k] = r[k]; r.wand.visible = armed;
+  wiz.rig = r; for (const k of ['mixer', 'act', 'wand', 'tip']) wiz[k] = r[k]; r.wand.visible = armed; wiz.ready = true;
 }
-function sageRig(g) {
-  const model = g.body(false); let mat; model.traverse(o => { if (o.isMesh) mat = o.material; }); model.scale.setScalar(SAGE_SCALE);
+function addRig(tip, g, { model, w }, wand) {
   const mixer = new THREE.AnimationMixer(model), act = {};
   for (const [k, n] of CLIPS) act[k] = mixer.clipAction(g.animations.find(a => a.name === n));
-  act.idle.play(); mixer.update(0); const w = g.wand(model);
-  startActs(act, mixer); wiz.root.add(model);
-  rigs.bilge = { model, mixer, act, ...w, paint(h) { mat.map = g.robe(h, HOUSES[h]); mat.needsUpdate = true; } };
-  setBody();
+  act.idle.play(); mixer.update(0); const held = wand(model);
+  startActs(act, mixer); wiz.root.add(model); model.visible = false;
+  rigs[tip] = { model, mixer, act, ...held, paint: w.paint }; setBody();
 }
 const CLIPS = [['idle', 'Idle'], ['walk', 'Walking_A'], ['run', 'Running_A'], ['aim', '1H_Ranged_Aiming'], ['pick', 'PickUp'], ['cast', 'Spellcast_Raise'], ['shoot', '1H_Ranged_Shoot'], ['use', 'Interact'], ['air', 'Jump_Idle']];
 function startActs(act, mixer) {
@@ -2128,158 +2123,8 @@ function startActs(act, mixer) {
 wiz.root.position.set(.4, 0, 1.4);
 wiz.root.rotation.y = Math.PI;
 
-// the Mage texture is an 8x4 grid of colour swatches: (0,0) face skin, (7,2) hand skin, (1,0) hair
-const SKIN_REF = [245, 188, 151], HAIR_REF = 40;
-const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-// Repaint the atlas swatch by swatch: each swatch is one hue, so it is classified once from its centre
-// and only the swatches that change are touched, through a 256-step lightness table (fast even on
-// software WebGL / slow CPUs, where the old per-pixel HSL loop froze the page for seconds).
-// pick(sx, sy, {h (deg), s, l}) returns null (keep) or a function (r, g, b) -> [r, g, b].
-function paintAtlas(img, pick) {
-  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-  const d = g.getImageData(0, 0, c.width, c.height), px = d.data, W = c.width, sw = W / 8, sh = c.height / 4;
-  const col = new THREE.Color(), hsl = {};
-  for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 8; sx++) {
-    const ci = ((Math.floor(sy * sh + sh / 2) * W) + Math.floor(sx * sw + sw / 4)) * 4;
-    col.setRGB(px[ci] / 255, px[ci + 1] / 255, px[ci + 2] / 255, THREE.LinearSRGBColorSpace); col.getHSL(hsl, THREE.LinearSRGBColorSpace);
-    const fn = pick(sx, sy, { h: hsl.h * 360, s: hsl.s, l: hsl.l });
-    if (!fn) continue;
-    for (let y = Math.floor(sy * sh); y < Math.floor((sy + 1) * sh); y++) for (let x = Math.floor(sx * sw); x < Math.floor((sx + 1) * sw); x++) {
-      const i = (y * W + x) * 4, o = fn(px[i], px[i + 1], px[i + 2]);
-      px[i] = o[0]; px[i + 1] = o[1]; px[i + 2] = o[2];
-    }
-  }
-  g.putImageData(d, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
-}
-// lightness (0..255, HSL-style (max+min)/2) -> new colour, precomputed for one swatch
-function lightLUT(h, s, l0, k) {
-  const col = new THREE.Color(), lut = [];
-  for (let l = 0; l < 256; l++) { col.setHSL(h, s, Math.min(1, l0 + l / 255 * k), THREE.LinearSRGBColorSpace); lut.push([col.r * 255, col.g * 255, col.b * 255]); }
-  return (r, g, b) => lut[(Math.max(r, g, b) + Math.min(r, g, b)) >> 1];
-}
-const isRobe = c => c.h > 225 && c.h < 290 && c.s > .12, isCape = c => c.h > 300 && c.h < 345 && c.s > .4;
-function recolor(img, hs = HOUSES[house || 'aslan'], ten = look.ten, sac = look.sac) {
-  const skin = hexRGB(LOOKS.ten.opts[ten][1]), hair = sac === 'siyah' ? null : hexRGB(LOOKS.sac.opts[sac][1]);
-  const robe = lightLUT(hs.hue, .3, .025, .17), cape = lightLUT(hs.hue, hs.sat, hs.l0, .35);   // house-tinted black wool, house-coloured cape
-  return paintAtlas(img, (sx, sy, c) => {
-    if ((sx === 0 && sy === 0) || (sx === 7 && sy === 2)) return (r, g, b) => [Math.min(255, skin[0] * r / SKIN_REF[0]), Math.min(255, skin[1] * g / SKIN_REF[1]), Math.min(255, skin[2] * b / SKIN_REF[2])];
-    if (sx === 1 && sy === 0) return hair && ((r, g, b) => { const f = Math.min(1.4, (r + g + b) / 3 / HAIR_REF); return [Math.min(255, hair[0] * f), Math.min(255, hair[1] * f), Math.min(255, hair[2] * f)]; });
-    return isRobe(c) ? robe : isCape(c) ? cape : null;
-  });
-}
-
-function dressUp(model, wiz) {
-  const head = model.getObjectByName('head'), chest = model.getObjectByName('chest');
-  const metal = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: .25, metalness: .9 });
-  const lens = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .05, transparent: true, opacity: .18, depthWrite: false });
-  const glasses = new THREE.Group();
-  for (const sx of [-1, 1]) {
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(.13, .016, 10, 40), metal); rim.position.set(sx * .17, 0, 0); glasses.add(rim);
-    const l = new THREE.Mesh(new THREE.CircleGeometry(.125, 32), lens); l.position.set(sx * .17, 0, -.005); glasses.add(l);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(.014, .014, .62), metal); arm.position.set(sx * .3, .01, -.3); arm.rotation.y = sx * .08; glasses.add(arm);
-  }
-  const bridge = new THREE.Mesh(new THREE.TorusGeometry(.045, .012, 8, 16, Math.PI), metal); bridge.position.y = .01; glasses.add(bridge);
-  glasses.position.set(0, .3, .55); glasses.scale.setScalar(.85); head.add(glasses); wiz.glasses = glasses;
-  // lightning-bolt scar
-  const scarM = new THREE.MeshStandardMaterial({ color: 0xa8483f, roughness: .8 });
-  const scar = new THREE.Group();
-  [[0, .05, .55], [.012, 0, -.6], [.024, -.05, .55]].forEach(([x, y, r]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.016, .06, .01), scarM); m.position.set(x, y, 0); m.rotation.z = r; scar.add(m); });
-  scar.position.set(.14, .55, .5); head.add(scar); wiz.scar = scar;
-  // house scarf
-  const st = stripes(10, '#7c1016', '#d5a03a'); st.repeat.set(6, 1);
-  const scarfM = wiz.scarfM = new THREE.MeshPhysicalMaterial({ map: st, roughness: .95, sheen: 1, sheenColor: new THREE.Color(0xffc8a0), sheenRoughness: .6 });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.35, .085, 16, 40), scarfM); ring.rotation.x = Math.PI / 2;
-  ring.scale.set(1, .9, .75);
-  const scarf = new THREE.Group(); scarf.add(ring);
-  const tt = stripes(10, '#7c1016', '#d5a03a'); tt.repeat.set(1, 1.6);
-  const tailM = wiz.tailM = new THREE.MeshPhysicalMaterial({ map: tt, roughness: .95, sheen: 1, sheenColor: new THREE.Color(0xffc8a0) });
-  for (const [x, z, len, ry] of [[-.17, .3, .75, .12], [.12, -.33, .95, Math.PI - .1]]) {
-    const pv = new THREE.Group(); pv.position.set(x, -.02, z); pv.rotation.y = ry; scarf.add(pv);
-    const tail = new THREE.Mesh(new RoundedBoxGeometry(.22, len, .06, 2, .025), tailM); tail.position.y = -len / 2; pv.add(tail);
-    for (let k = 0; k < 5; k++) { const fr = new THREE.Mesh(new THREE.CylinderGeometry(.01, .01, .09, 4), tailM); fr.position.set(-.08 + k * .04, -len - .04, 0); pv.add(fr); }
-    wiz.tails.push(pv);
-  }
-  scarf.position.set(0, .2, 0); chest.add(scarf); wiz.scarf = scarf;
-  // extra hair styles on the head bone (head-local: x ±.54, y -.17..0.96, back of head z -.75)
-  wiz.hairM = new THREE.MeshStandardMaterial({ color: 0x2a2629, roughness: .85 });
-  const long = new THREE.Group();
-  const backH = new THREE.Mesh(new RoundedBoxGeometry(1.02, 1.15, .26, 3, .1), wiz.hairM); backH.position.set(0, .05, -.66); long.add(backH);
-  for (const sx of [-1, 1]) { const lock = new THREE.Mesh(new RoundedBoxGeometry(.14, .8, .5, 2, .06), wiz.hairM); lock.position.set(sx * .5, .12, -.28); long.add(lock); }
-  const bun = new THREE.Group();
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(.27, 20, 14), wiz.hairM); ball.position.set(0, .78, -.66); bun.add(ball);
-  wiz.hairStyles = { uzun: long, topuz: bun };
-  for (const g of [long, bun]) { g.visible = false; head.add(g); }
-  for (const o of [glasses, scar, scarf, long, bun]) o.traverse(m => { if (m.isMesh) { m.castShadow = m.material !== lens; m.receiveShadow = true; } });
-}
-
-// loaded and parsed once; the professor gets a skeleton-aware clone taken before the player is restyled
-const mageGLB = new Promise((res, rej) => new GLTFLoader().load('models/Mage.glb', res, undefined, rej));
-mageGLB.then(gltf => {
-  gltf.profScene = SkeletonUtils.clone(gltf.scene);
-  const friendModel = SkeletonUtils.clone(gltf.scene), botModel = SkeletonUtils.clone(gltf.scene);
-  gltf.studentScenes = [0, 1, 2, 3].map(() => SkeletonUtils.clone(gltf.scene));
-  const model = gltf.scene;
-  model.scale.setScalar(MODEL_SCALE);
-  for (const n of ['Mage_Hat', 'Spellbook', 'Spellbook_open', '2H_Staff']) { const o = model.getObjectByName(n); if (o) o.visible = false; }
-  let tex = null;
-  model.traverse(o => {
-    if (!o.isMesh) return;
-    o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
-    if (!tex) { wiz.baseImg = o.material.map.image; tex = recolor(wiz.baseImg); }
-    o.material = new THREE.MeshPhysicalMaterial({ map: tex, roughness: .78, sheen: .35, sheenColor: new THREE.Color(0xffe2cc), sheenRoughness: .7 });
-    wiz.bodyMats.push(o.material);
-  });
-  dressUp(model, wiz);
-  applyHouse();
-  wiz.root.add(model);
-  model.updateMatrixWorld(true);
-  // the pack's wand sits in the right hand slot; mark its tip for Lumos
-  wiz.wand = model.getObjectByName('1H_Wand'); wiz.wand.visible = false;
-  wiz.tip = new THREE.Object3D(); wiz.wand.add(wiz.tip);
-  wiz.wand.geometry.computeBoundingBox();
-  const lb = wiz.wand.geometry.boundingBox, sz = lb.getSize(new THREE.Vector3()), tip = lb.getCenter(new THREE.Vector3());
-  const ax = sz.x > sz.y && sz.x > sz.z ? 'x' : sz.y > sz.z ? 'y' : 'z';
-  tip[ax] = lb.max[ax]; wiz.tip.position.copy(tip);
-  // animations
-  wiz.mixer = new THREE.AnimationMixer(model);
-  const clip = n => gltf.animations.find(a => a.name === n);
-  for (const [k, n] of CLIPS) wiz.act[k] = wiz.mixer.clipAction(clip(n));
-  startActs(wiz.act, wiz.mixer);
-  rigs.ogrenci = wiz.rig = { model, mixer: wiz.mixer, act: wiz.act, wand: wiz.wand, tip: wiz.tip };
-  wiz.ready = true;
-  if (window.__dbg) window.__dbg.gltf = gltf;
-  // avatars for the people who come by invite (dressed like their own wizard) and the table's bot, a hatted master
-  const costume = (m, hide) => {
-    m.scale.setScalar(MODEL_SCALE); for (const n of hide) { const o = m.getObjectByName(n); if (o) o.visible = false; }
-    const mat = new THREE.MeshPhysicalMaterial({ map: recolor(wiz.baseImg, HOUSES.yilan, 'bugday', 'kahve'), roughness: .78, sheen: .35, sheenColor: new THREE.Color(0xffe2cc), sheenRoughness: .7 });
-    m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.material = mat; } });
-    return mat;
-  };
-  costume(botModel, ['Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand']);
-  { const hat = botModel.getObjectByName('Mage_Hat'); if (hat) hat.rotation.x -= .2; }
-  const makeAvatar = () => {
-    const model = SkeletonUtils.clone(friendModel), w = newWizard(); w.baseImg = wiz.baseImg;
-    w.bodyMats.push(costume(model, ['Mage_Hat', 'Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand'])); dressUp(model, w); return { model, w };
-  };
-  kimim.models(gltf, makeAvatar, botModel);
-});
-// repaint robe, cape and scarf in the chosen house's colours (safe to call before the model has loaded)
-function applyHouse(w = wiz, houseKey = house, lk = look) {
-  if (w === wiz) setBody();
-  if (w.paint) { w.paint(HOUSES[houseKey] ? houseKey : 'aslan'); return; }
-  if (!w.baseImg || !w.scarfM) return;
-  for (const [k, g] of Object.entries(w.hairStyles)) g.visible = lk.stil === k;
-  w.hairM.color.set(LOOKS.sac.opts[lk.sac][1]);
-  const hs = HOUSES[houseKey || 'aslan'], old = w.bodyMats[0].map, tex = recolor(w.baseImg, hs, lk.ten, lk.sac);
-  for (const m of w.bodyMats) { m.map = tex; m.needsUpdate = true; }
-  if (old !== tex) old.dispose();
-  for (const [m, rx, ry] of [[w.scarfM, 6, 1], [w.tailM, 1, 1.6]]) {
-    const st = stripes(10, hs.a, hs.b); st.repeat.set(rx, ry); m.map.dispose(); m.map = st; m.needsUpdate = true;
-  }
-}
+// dress a body in the chosen house's colours and look (safe to call before the models have loaded)
+function applyHouse(w = wiz, houseKey = house, lk = look) { if (w === wiz) setBody(); else w.paint(HOUSES[houseKey] ? houseKey : 'aslan', lk); }
 function playOnce(k, onMid) {
   if (!wiz.ready) { onMid?.(); return; }
   if (wiz.oneShot) wiz.oneShot.action.stop();
@@ -2745,7 +2590,7 @@ function updateGrab(dt, t) {
 }
 
 // ---------------------------------------------------------------- wandering NPCs: professor on the terrace, students in the corridor
-// All are clones of the same KayKit Mage (CC0), recoloured. Each wanders slowly between random points
+// Each wanders slowly between random points
 // inside its own rectangle, avoiding colliders, the other NPCs and the player; E nearby opens the dialogue.
 const npcs = [], PROF_SCALE = 1.45;
 function makeNPC({ name, title, pos, box, speed = .7, lines, avoid = [], seated = null }) {
@@ -2753,16 +2598,10 @@ function makeNPC({ name, title, pos, box, speed = .7, lines, avoid = [], seated 
   n.root.position.set(...pos); n.root.rotation.y = seated ?? Math.random() * 6; scene.add(n.root); npcs.push(n);
   return n;
 }
-function dressNPC(n, gltf, model, tex, scale, hide) {
-  model.scale.setScalar(scale);
-  for (const k of hide) { const o = model.getObjectByName(k); if (o) o.visible = false; }
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .8 });
-  model.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.material = mat; } });
-  n.root.add(model);
-  n.mixer = new THREE.AnimationMixer(model);
-  const clip = k => gltf.animations.find(a => a.name === k);
-  for (const [k, c] of [['idle', n.seated != null ? 'Sit_Chair_Idle' : 'Idle'], ['walk', 'Walking_A']]) { n.act[k] = n.mixer.clipAction(clip(c)); n.act[k].play(); }
-  n.act.walk.setEffectiveWeight(0); n.act.walk.timeScale = n.speed / .93;
+function dressNPC(n, g, model, pace) {
+  n.root.add(model); n.mixer = new THREE.AnimationMixer(model);
+  for (const [k, c] of [['idle', n.seated != null ? 'Sit_Chair_Idle' : 'Idle'], ['walk', 'Walking_A']]) { n.act[k] = n.mixer.clipAction(g.animations.find(a => a.name === c)); n.act[k].play(); }
+  n.act.walk.setEffectiveWeight(0); n.act.walk.timeScale = pace;
   n.mixer.update(Math.random() * 2);   // so they don't all breathe in sync
   n.ready = true;
 }
@@ -2781,14 +2620,14 @@ const STUDENT_BOX = { x0: CX0 + 1, x1: CX1 - 1, z0: CZ0 + .55, z1: CZ1 - .6 }, D
 const POT_CLEAR = { x0: PD.x0 - .5, x1: PD.x1 + .5, z0: CZ1 - 1.3, z1: CZ1 };
 const CLASS_CLEAR = { x0: CD.x0 - .5, x1: CD.x1 + .5, z0: CZ1 - 1.3, z1: CZ1 };
 const DORM_CLEAR = { x0: DD.x0 - .5, x1: DD.x1 + .5, z0: CZ0, z1: CZ0 + 1.3 };
-const HALL_CLEAR = { x0: HD.x0 - .4, x1: HD.x1 + .4, z0: CZ0, z1: CZ0 + 1.3 }, SEAT_Y = .3;
+const HALL_CLEAR = { x0: HD.x0 - .4, x1: HD.x1 + .4, z0: CZ0, z1: CZ0 + 1.3 }, SEAT_Y = 0, SEATED = { scale: .86, y: 0 };
 const LIB_CLEAR = { x0: CX1 - 1.6, x1: CX1, z0: LDOOR.z0 - .5, z1: LDOOR.z1 + .5 };
 const STUDENTS = [
-  { house: 'aslan', ten: 'bugday', sac: 'kahve', name: 'Deniz Yalçın', pos: [-4.2, 0, 5.4], line: 'Bir tavsiye: kütüphanedeki uçan kitaplara sakın "kitap" deme, çok alınıyorlar!' },
-  { house: 'kartal', ten: 'acik', sac: 'sari', name: 'Ece Bulutay', pos: [1.2, 0, 5.6], line: "Duydun mu? Profesör Aldric'in teleskobuyla gece yarısı bulutların arasında bir ejderha görmüşler." },
-  { house: 'porsuk', ten: 'esmer', sac: 'siyah', name: 'Mert Toprakçı', pos: [4.6, 0, 5], line: 'Acıkırsan söyle; mutfaktaki ev cinleri Porsuklara hep fazladan kurabiye verir.' },
+  { house: 'aslan', tip: 'erkek', stil: 'kisa', ten: 'bugday', sac: 'kahve', name: 'Deniz Yalçın', pos: [-4.2, 0, 5.4], line: 'Bir tavsiye: kütüphanedeki uçan kitaplara sakın "kitap" deme, çok alınıyorlar!' },
+  { house: 'kartal', tip: 'kiz', stil: 'uzun', ten: 'acik', sac: 'sari', name: 'Ece Bulutay', pos: [1.2, 0, 5.6], line: "Duydun mu? Profesör Aldric'in teleskobuyla gece yarısı bulutların arasında bir ejderha görmüşler." },
+  { house: 'porsuk', tip: 'erkek', stil: 'kapuson', ten: 'esmer', sac: 'siyah', name: 'Mert Toprakçı', pos: [4.6, 0, 5], line: 'Acıkırsan söyle; mutfaktaki ev cinleri Porsuklara hep fazladan kurabiye verir.' },
   // sits on a Great Hall bench facing the table
-  { house: 'yilan', ten: 'koyu', sac: 'kizil', name: 'Selin Ayaz', pos: [-7.36, SEAT_Y, .9], seated: -Math.PI / 2, line: 'Tavana bak: gerçek gökyüzünü gösterir. Yağmur yağarsa çorbana damla düşmesin diye önce şemsiye büyüsünü öğren!' },
+  { house: 'yilan', tip: 'kiz', stil: 'topuz', ten: 'koyu', sac: 'kizil', name: 'Selin Ayaz', pos: [-7.36, SEAT_Y, .9], seated: -Math.PI / 2, line: 'Tavana bak: gerçek gökyüzünü gösterir. Yağmur yağarsa çorbana damla düşmesin diye önce şemsiye büyüsünü öğren!' },
 ].map(st => ({ ...st, npc: makeNPC({ name: `${st.name} · ${HOUSES[st.house].name}`, title: `${st.name.split(' ')[0]} ile konuş`, pos: st.pos, box: STUDENT_BOX, speed: .55, lines: [st.line], avoid: [DOOR_CLEAR, LIB_CLEAR, HALL_CLEAR, DORM_CLEAR, CLASS_CLEAR, POT_CLEAR], seated: st.seated }) }));
 
 // shared dialogue box: who = 'npc' (dlg.npc = the speaker) or 'intro' (headmaster's welcome after the start screen)
@@ -2800,24 +2639,19 @@ const introLines = () => [
   'Önce masandaki asanı al. Unutma: asayı büyücü seçmez, asa büyücüyü seçer.',
   'Sonra kapıdan çıkıp koridoru geç, terasa çık ve Profesör Aldric ile tanış. Kulenin sırlarını sana o öğretecek. İyi şanslar!',
 ];
-function profRecolor(img) {
-  const robe = lightLUT(.39, .55, .02, .3), cape = lightLUT(.11, .6, .1, .35);   // emerald robe/hat, old-gold cape
-  return paintAtlas(img, (sx, sy, c) => isRobe(c) ? robe : isCape(c) ? cape : null);
-}
-mageGLB.then(gltf => {
-  wizard().then(g => { // the Meshy professor, and the same body in violet as the table's bot
-    const m = g.body(false); m.scale.setScalar(PROF_SCALE); prof.root.add(m); prof.mixer = new THREE.AnimationMixer(m);
-    for (const [k, c] of [['idle', 'Idle'], ['walk', 'Walking_A']]) { prof.act[k] = prof.mixer.clipAction(g.animations.find(a => a.name === c)); prof.act[k].play(); }
-    prof.act.walk.setEffectiveWeight(0); prof.act.walk.timeScale = .8; prof.ready = true;
-    kimim.botModel(g, g.body(true), PROF_SCALE, { scale: 1.12, y: .06 });
-    sageRig(g);
-    kimim.sage(g, () => { const model = g.body(false); let mat; model.traverse(o => { if (o.isMesh) mat = o.material; }); model.scale.setScalar(SAGE_SCALE); return { model, w: { paint(h) { mat.map = g.robe(h, HOUSES[h]); mat.needsUpdate = true; } } }; }, SAGE_SCALE);
-  }).catch(() => dressNPC(prof, gltf, gltf.profScene, profRecolor(gltf.profScene.getObjectByName('Mage_Body').material.map.image), MODEL_SCALE * 1.12, ['Spellbook', 'Spellbook_open', '1H_Wand']));
-  STUDENTS.forEach((st, k) => {
-    const model = gltf.studentScenes[k];
-    dressNPC(st.npc, gltf, model, recolor(model.getObjectByName('Mage_Body').material.map.image, HOUSES[st.house], st.ten, st.sac), MODEL_SCALE * .96, ['Mage_Hat', 'Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand']);
-  });
+// the sage: the professor, the table's bot (in violet), and a body for the player and friends
+const sageBody = g => { const model = g.body(false); let mat; model.traverse(o => { if (o.isMesh) mat = o.material; }); model.scale.setScalar(SAGE_SCALE); return { model, w: { paint(h) { mat.map = g.robe(h, HOUSES[h]); mat.needsUpdate = true; } } }; };
+const sageReady = wizard().then(g => {
+  const m = g.body(false); m.scale.setScalar(PROF_SCALE); dressNPC(prof, g, m, .8);
+  kimim.botModel(g, g.body(true), PROF_SCALE, { scale: 1.12, y: .06 });
+  addRig('bilge', g, sageBody(g), m => g.wand(m)); kimim.body('bilge', { g, make: () => sageBody(g), scale: SAGE_SCALE, chair: { scale: 1.12, y: .06 } }); return g;
 });
+const studentsReady = students(HOUSES, k => LOOKS.sac.opts[k]?.[1] || '#5a3a22').then(async g => {
+  for (const st of STUDENTS) { const { model, w } = g.make(st.tip); w.paint(st.house, st); dressNPC(st.npc, g, model, st.npc.speed / 1.1); }
+  const sage = await sageReady;
+  for (const tip of ['kiz', 'erkek']) { addRig(tip, g, g.make(tip), m => sage.wand(m, g.wandAt)); kimim.body(tip, { g, make: () => g.make(tip), scale: HEIGHT[tip], chair: SEATED }); }
+});
+Promise.allSettled([sageReady, studentsReady]).then(a => { for (const r of a) if (r.status === 'rejected') console.error('karakter', r.reason); });
 function npcBlocked(n, x, z) {
   const r = .35, bx = n.box;
   if (x < bx.x0 || x > bx.x1 || z < bx.z0 || z > bx.z1) return true;
@@ -3034,10 +2868,6 @@ function frame() {
     wiz.act.walk.timeScale = THREE.MathUtils.clamp(moveAmt / 1.45, .7, 1.3);
     wiz.act.run.timeScale = THREE.MathUtils.clamp(moveAmt / 2.9, .7, 1.15);
     wiz.mixer.update(dt);
-    // scarf tails trail behind with movement
-    const sw = Math.sin(t * 9) * .05 * Math.min(1, moveAmt);
-    wiz.tails[0].rotation.x = -.1 - .3 * Math.min(1, moveAmt / 2) + sw;
-    wiz.tails[1].rotation.x = -.12 - .55 * Math.min(1, moveAmt / 2.5) - sw;
   }
 
   // camera
@@ -3207,7 +3037,7 @@ let seeRooms = null;
 const dressed = furnish({ scene, box, mats: { stone: stoneMat, flag: flagMat, floor: floorMat, woodDark, woodMid, red, ceilMesh: ceil }, maps: { floor: floorMap, ceil: ceilMap }, S, H, T, CX0, CZ1, DORM, HALL, HD_XC, BED_X, dormA, dormB, gold, glowTex, canvasTex, folds, rooms: [
   { x0: -S, x1: S, z0: -S, z1: S, door: doorState }, { ...HALL, door: hallDoor }, { ...DORM, z1: S, door: dormDoor }, { x0: CX1 + T, x1: LX1, z0: LZ0, z1: LZ1, door: libDoor },
   { ...CLASS, door: classDoor }, { ...POT, door: potDoor }] }).then(f => { seeRooms = f; }, e => console.error('oda', e));
-Promise.race([dressed, new Promise(r => setTimeout(r, 9000))]).then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => {
+Promise.race([Promise.allSettled([dressed, sageReady, studentsReady]), new Promise(r => setTimeout(r, 9000))]).then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(() => {
   frame();
   setTimeout(kimim.paint, 1500);   // paint the card portraits once the castle is on screen
   requestAnimationFrame(() => { const l = document.getElementById('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 800); });

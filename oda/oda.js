@@ -43,7 +43,7 @@ export async function furnish({ scene, box, mats, maps, S, H, T, CX0, CZ1, DORM,
   const retired = [], swap = (kind, n, each) => { retire(kind, M[n], each); for (const [o, f] of retired.splice(0)) f?.(o); };
   const glow = (x, y, z, s, o) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffa850, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: o })); m.position.set(x, y, z); m.scale.setScalar(s); scene.add(m); };
 
-  await Promise.all([surfaces.catch(e => console.warn('doku', e)), models]);
+  await Promise.all([surfaces.catch(e => console.warn('doku', e)), models, props(gl, tl, M).catch(e => console.warn('esya', e))]);
   const z0 = DORM.z0, beds = [];
   // house dormitory
   swap('dYatak', 'yatak', g => put('yatak', 0, 0, .0, 0, [.8, .95, .97], { parent: g }));
@@ -108,10 +108,70 @@ export async function furnish({ scene, box, mats, maps, S, H, T, CX0, CZ1, DORM,
   for (const z of [3.3, 7.95]) put('heykel', CX0 - T - .85, .02, z, -HALF, 1, { box: [.72, .7] });
   put('fici', CX0 - T - .5, 0, 9.6, 1, 1, { box: [.4, .4] }); put('fici', CX0 - T - .5, 0, 10.45, 2.4, 1, { box: [.4, .4] });
 
+  // ---- Quaternius' props and plants (models/esya)
+  const many = (n, at, room, tint, metal) => { // one instanced draw per material; at: matrices
+    if (!M[n]) return; const g = new THREE.Group(), c = new THREE.Color();
+    M[n].traverse(o => { if (!o.isMesh) return; const im = new THREE.InstancedMesh(o.geometry, metal || o.material, at.length); at.forEach((m, i) => { im.setMatrixAt(i, m); if (tint) im.setColorAt(i, c.setHex(tint[i])); }); im.castShadow = im.receiveShadow = true; g.add(im); });
+    scene.add(g); g.userData.at = room; placed.push(g);
+  };
+  const mat = (x, y, z, ry = 0, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s));
+  const each = (kind, f) => scene.traverse(o => { if (o.userData.eski === kind) f(o); });
+  let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  // corridor: torches, bench, stool
+  swap('mesale', 'Torch_Metal', g => { const [x, z, dir] = g.userData.at; put('Torch_Metal', x, 2.12, z + dir * .02, dir > 0 ? 0 : Math.PI, .85, { quiet: true }); });
+  swap('kSira', 'Bench', null); put('Bench', -.5, 0, CZ1 - .3, 0, [.52, .94, .85]);
+  swap('tabure', 'Stool', g => put('Stool', 0, 0, 0, 0, .8, { parent: g }));
+  // cauldrons, with the glowing brew lifted to the new rim
+  swap('kazan', 'Cauldron', g => { put('Cauldron', 0, 0, 0, .4, .74, { parent: g }); for (const c of g.children) if (c.userData.kal) { c.position.y = .47; c.scale.setScalar(1.45); } });
+  // library: rows of modelled books, tables
+  if (M.BookGroup_Medium_1) {
+    const sets = [[], [], []]; let k = 0;
+    each('kitap', b => { for (const [g, y] of b.userData.rows) for (const x of [-.4, .4]) { g.updateMatrixWorld(true); sets[k++ % 3].push(mat(x + (rnd() - .5) * .04, y + .02, -.03, Math.PI, [.7, 1.1 + rnd() * .2, 1]).premultiply(g.matrixWorld)); } });
+    swap('kitap', 'BookGroup_Medium_1', null); sets.forEach((s, i) => many('BookGroup_Medium_' + (i + 1), s, [10.2, 1, 5.6]));
+  }
+  swap('oMasa', 'Table_Large', null); for (const z of [4.35, 6.95]) { put('Table_Large', 10.2, 0, z, 0, [.55, .98, .76]); put('Book_Stack_2', 9.65, .795, z - .22, .5, .9); }
+  // Great Hall: tables, benches, plates, goblets, high table, lectern
+  swap('uMasa', 'Table_Large', g => { put('Table_Large', 0, 0, 0, HALF, [1.2, .98, .74], { parent: g }); for (const x of [-.62, .62]) put('Bench', x, 0, 0, HALF, [1.2, .92, .66], { parent: g }); });
+  const seats = []; for (const tx of [-7.9, -5.4]) for (const sx of [-1, 1]) for (let k = 0; k < 5; k++) seats.push([tx, sx, -.6 + k * .65]);
+  swap('tabak', 'Table_Plate', null); many('Table_Plate', seats.map(([x, s, z]) => mat(x + s * .23, .797, z, 0, .8)), [HD_XC, 1, 0], null, gold);
+  swap('kadeh', 'Chalice', null); many('Chalice', seats.map(([x, s, z]) => mat(x + s * .2, .797, z + .25, z, .72)), [HD_XC, 1, 0], null, gold);
+  for (const tx of [-7.9, -5.4]) for (const z of [-.3, 1.7]) put('CandleStick_Triple', tx, .797, z, HALF, .8);
+  swap('yMasa', 'Table_Large', null); put('Table_Large', HD_XC, .3, -3.85, 0, [1.12, 1, .68]);
+  for (const x of [-1.1, 1.1]) put('CandleStick_Triple', HD_XC + x, 1.11, -3.85, 0, .9);
+  swap('kursu', 'BookStand', g => put('BookStand', 0, 0, 0, 0, .95, { parent: g }));
+  // classroom
+  swap('dSira', 'Table_Large', g => { put('Table_Large', 0, 0, 0, HALF, [.39, .94, .46], { parent: g }); put('Chair_1', .5, 0, 0, -HALF, .9, { parent: g }); });
+  swap('oDesk', 'Workbench', null); put('Workbench', -7.7, 0, 12.15, 0, [.76, .94, .74]); put('Book_Stack_1', -8.2, .835, 12.2, .3, .9);
+  // potions: bottles on the shelves, bench, cupboard
+  const P0 = [], brews = [[], [], []], tints = [[], [], []], hues = [0x9dffc0, 0xd0a8ff, 0xffb070, 0x90d0ff, 0xff98b0, 0xf6f690];
+  each('sise', o => { if (P0.length) return; const m = new THREE.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); const v = new THREE.Vector3().setFromMatrixPosition(m), s = new THREE.Vector3().setFromMatrixScale(m); P0.push([v.x, v.y - .1 * s.y, v.z]); } });
+  P0.forEach(([x, y, z], i) => { const k = i * 7 % 3; brews[k].push(mat(x, y, z, rnd() * 6, .9 + rnd() * .3)); tints[k].push(hues[i * 5 % 6]); });
+  swap('sise', 'Potion_1', null); ['Potion_1', 'Potion_2', 'Potion_4'].forEach((n, k) => many(n, brews[k], [1.5, 1, 10.3], tints[k]));
+  swap('iMasa', 'Workbench', null); each('iMasa', o => { if (!o.parent.userData.dolu) { o.parent.userData.dolu = true; put('Workbench', 0, 0, 0, 0, [.95, .955, .7], { parent: o.parent }); put('SmallBottles_1', -.25, .86, -.18, .2, 1, { parent: o.parent }); put('Scroll_1', .2, .86, .2, .5, 1, { parent: o.parent }); } });
+  swap('iDolap', 'Bookcase_2', g => { const c = put('Bookcase_2', 0, 0, .05, Math.PI, [.86, .92, 1.1], { parent: g }); ledges(c).forEach((y, r) => { for (let i = 0; i < 5; i++) put(['Potion_1', 'Potion_4', 'Potion_2', 'SmallBottles_1', 'Book_Stack_1'][(i * 3 + r) % 5], -.4 + i * .2, y, .02, i, .8, { parent: g, quiet: true }); }); });
+  // terrace: tree, meadow, benches, lamps, practice dummies, crates
+  const GX = -17.5, GZ = 6, spot = (r0, r1) => { const a = rnd() * 6.283, r = r0 + Math.sqrt(rnd()) * (r1 - r0); return [GX + Math.cos(a) * r, .01, GZ + Math.sin(a) * r]; }, field = [-17.5, 1, 6];
+  swap('agac', 'CommonTree_1', null); put('CommonTree_1', GX + .3, .1, GZ - .5, .7, .68);
+  swap('cim', 'Grass_Common_Short', null);
+  many('Grass_Common_Short', Array.from({ length: 420 }, () => mat(...spot(0, 4.35), rnd() * 6, .22 + rnd() * .16)), field);
+  many('Grass_Wispy_Short', Array.from({ length: 70 }, () => mat(...spot(.6, 4), rnd() * 6, .22 + rnd() * .14)), field);
+  many('Flower_3_Group', Array.from({ length: 16 }, () => mat(...spot(1, 4.1), rnd() * 6, .16 + rnd() * .07)), field);
+  many('Flower_4_Group', Array.from({ length: 12 }, () => mat(...spot(1, 4.1), rnd() * 6, .14 + rnd() * .06)), field);
+  many('Fern_1', Array.from({ length: 8 }, () => mat(...spot(.5, 3.6), rnd() * 6, .2 + rnd() * .1)), field);
+  for (const [n, x, z, s] of [['Bush_Common_Flowers', .85, -.95, .3], ['Bush_Common', -.2, -.85, .34], ['Rock_Medium_1', .35, .05, .16]]) put(n, GX + x, .06, GZ + z, x * 5, s);
+  swap('tBank', 'Bench', g => put('Bench', 0, 0, 0, 0, [.68, .94, .9], { parent: g }));
+  swap('direk', 'Lantern_Wall', o => put('Lantern_Wall', o.position.x, 1.95, o.position.z, Math.atan2(GX - o.position.x, GZ - o.position.z), .62));
+  each('hedef', () => {}); swap('hedef', 'Dummy', g => { const d = put('Dummy', 0, -.06, 0, 0, .92, { parent: g }), i = g.children.find(c => c.userData.dummy !== undefined).userData.dummy; d.traverse(o => { o.userData.dummy = i; }); });
+  swap('kasa', 'Crate_Wooden', g => { const s = g.userData.size; put('Crate_Wooden', 0, .05 * s, 0, 0, [s / .84, s / .93, s / .91], { parent: g }); });
+  swap('sepet', 'FarmCrate_Apple', g => fitBox(put(['FarmCrate_Apple', 'FarmCrate_Carrot', 'Bucket_Wooden_1'][g.userData.no], 0, 0, 0, 0, 1, { parent: g }), .5));
+  put('Barrel_Apples', CX0 - T - .5, 0, 11.3, 0, .9, { box: [.36, .36] });
+  // game table
+  swap('karsi', 'sandalye', g => put('sandalye', 0, 0, -2.3, 0, [1.15, 1, 1.05], { parent: g })); swap('yigin', 'Book_Stack_1', g => put('Book_Stack_1', 0, 0, 0, .3, .9, { parent: g }));
+
   // draw only what can be seen: the wizard's own room, the corridor and terrace, and rooms whose door stands open
   const v = new THREE.Vector3(), byRoom = new Map();
   scene.updateMatrixWorld(true);
-  for (const g of placed) { g.getWorldPosition(v); const r = rooms.find(r => inside(r, v)) || null; (byRoom.get(r) || byRoom.set(r, []).get(r)).push(g); }
+  for (const g of placed) { g.userData.at ? v.set(...g.userData.at) : g.getWorldPosition(v); const r = rooms.find(r => inside(r, v)) || null; (byRoom.get(r) || byRoom.set(r, []).get(r)).push(g); }
   let last = '';
   return p => {
     const here = rooms.find(r => inside(r, p)), out = !here || here.door.open > .02;
@@ -137,4 +197,26 @@ function shelve(shelf, scene) { // books on every board of a shelf model
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .75 }), 200), m = new THREE.Matrix4(), c = new THREE.Color(), cols = [0x6b1d1d, 0x1f3b5a, 0x2d4a2a, 0x5a3b1a, 0x3e2a4f, 0x7a5a20]; let n = 0;
   ys.forEach((y, r) => { for (let x = -.56; x < .5 && n < 200;) { const w = .035 + (n * 7 % 5) * .009, h = .19 + (n * 11 % 6) * .014; if (n * 13 % 17 === 0) x += .12; m.makeScale(w, h, .2).setPosition(shelf.position.x + x + w / 2, y + h / 2, shelf.position.z); mesh.setMatrixAt(n, m); mesh.setColorAt(n++, c.setHex(cols[(n + r) * 5 % 6])); x += w + .004; } });
   mesh.count = n; mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+}
+
+// the prop pack: every model is a named node of one file, all sharing a few trim-sheet textures
+async function props(gl, tl, M) {
+  const D = 'models/esya/', tex = async (n, colour) => { const t = await tl.loadAsync(D + n + '.webp'); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (colour) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const trim = async n => { const [map, normalMap, arm] = await Promise.all([tex(n + '_renk', 1), tex(n + '_normal'), tex(n + '_arm')]); return { map, normalMap, aoMap: arm, roughnessMap: arm, metalnessMap: arm, metalness: 1 }; };
+  const leafy = async (n, o = {}) => ({ map: await tex(n, 1), alphaTest: .45, side: THREE.DoubleSide, roughness: .85, ...o });
+  const [prop, doga, F, Me, C, P, l1, l2, fl, gr, le, ro, ba] = await Promise.all([gl.loadAsync(D + 'prop.glb'), gl.loadAsync(D + 'doga.glb'), trim('Furniture'), trim('Metal'), trim('Cloth'), trim('Props'), leafy('Leaves_NormalTree'), leafy('Leaves_TwistedTree'), leafy('Flowers'), leafy('Grass', { alphaTest: 0 }), leafy('Leaves'), leafy('Rocks', { alphaTest: 0 }), leafy('Bark_NormalTree', { alphaTest: 0 })]);
+  const mt = o => new THREE.MeshStandardMaterial(o), T = { MI_Trim_Furniture: mt(F), MI_Trim_Metal: mt(Me), MI_Trim_Cloth: mt(C), MI_Banner: mt({ ...C, side: THREE.DoubleSide }), MI_Trim_Props: mt(P), MI_Trim_Props_Vertex: mt({ ...P, vertexColors: true, color: new THREE.Color(2.8, 2.8, 2.8) }), MI_Trim_Metal_Vertex: mt({ ...Me, vertexColors: true }), MI_Page_Empty: mt({ color: 0xe8d8b0, roughness: .9 }),
+    Leaves_NormalTree: mt(l1), Leaves_TwistedTree: mt(l2), Flowers: mt(fl), Grass: mt(gr), Leaves: mt(le), Rocks: mt(ro), Bark_NormalTree: mt(ba) };
+  for (const g of [prop, doga]) for (const n of [...g.scene.children]) {
+    n.traverse(o => { if (!o.isMesh) return; const m = T[o.material.name]; if (m) o.material = m; if (m?.vertexColors && !o.geometry.attributes.color) o.material = o.material.name === '' && /Metal/.test(o.name) ? T.MI_Trim_Metal : T.MI_Trim_Props; o.castShadow = o.receiveShadow = true; });
+    n.updateMatrixWorld(true); // instancing uses the bare geometry, so bake each mesh's own transform into it
+    n.traverse(o => { if (o.isMesh && !o.matrixWorld.equals(new THREE.Matrix4())) { const g = o.geometry = o.geometry.clone(); for (const k of ['position', 'normal']) { const a = g.attributes[k], f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } g.setAttribute(k, new THREE.BufferAttribute(f, 3)); } g.applyMatrix4(o.matrixWorld); } });
+    const flat = new THREE.Group(); n.traverse(o => { if (o.isMesh) { const m = new THREE.Mesh(o.geometry, o.material); m.castShadow = m.receiveShadow = true; flat.add(m); } }); M[n.name] = flat;
+  }
+}
+function fitBox(g, w) { if (!g) return; const b = new THREE.Box3().setFromObject(g.children[0]), s = b.getSize(new THREE.Vector3()); g.scale.setScalar(w / Math.max(s.x, s.z) * g.scale.x); }
+function ledges(g) { // heights of a cupboard's boards, seen from above
+  g.updateMatrixWorld(true); const o = g.localToWorld(new THREE.Vector3(.07, 4, 0)), ys = [];
+  for (const h of new THREE.Raycaster(o, new THREE.Vector3(0, -1, 0)).intersectObject(g, true)) if (h.face.normal.y > .5 && !ys.some(y => Math.abs(y - h.point.y) < .2)) ys.push(h.point.y);
+  return ys;
 }

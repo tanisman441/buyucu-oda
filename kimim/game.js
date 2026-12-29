@@ -24,7 +24,7 @@ document.body.insertAdjacentHTML('beforeend', `<div id="kb-tags"></div><div clas
 const table = createTable(ctx), { mine, theirs, oppSecret, COLORS } = table, toast = t => ctx.toast(esc(t), 1900);
 let mode = null, code = null, me = null, op = null, sec = null, over = null, net = null, up = false, notice = '', psel = null, gsel = null, guessing = false, log = [], draft = '';
 let seated = false, isHost = false, saved = store(sessionStorage, 'kb-game'), html = '', usedQ = {};
-let botBody = { hover: null }, gltf = null, makeAvatar = null, sage = null, watch = false, want = false, seats = [null, null], opId = null;
+let botBody = { hover: null }, bodies = {}, watch = false, want = false, seats = [null, null], opId = null;
 const members = new Map(), pool = []; // everyone else in the castle, by network id; bodies of people who left are reused
 const playing = () => mode === 'net' && !!me, nameOf = id => id && id === net?.id ? ctx.name() : members.get(id)?.name || 'Arkadaşın';
 const rival = () => mode === 'bot' ? (botBody.root ? botBody : null) : members.get(playing() ? opId : seats[1])?.body || null;
@@ -248,23 +248,23 @@ function addMember(id, fresh) {
   const tag = document.createElement('div'); tag.className = 'kb-tag'; document.getElementById('kb-tags').append(tag);
   const m = { name: 'Arkadaşın', known: false, fresh, key: '', last: null, body: null, hover: null, tag, say: '', sayT: 0 }; members.set(id, m); embody(m);
 }
-function embody(m) { // give a member an avatar as soon as the wizard model is loaded
-  if (m.body || !gltf) return;
-  const kind = m.kind === 'bilge' && sage ? 'bilge' : 'ogrenci', i = pool.findIndex(b => b.kind === kind);
+const shape = k => bodies[k] ? k : Object.keys(bodies)[0]; // the chosen character, or any that has loaded
+function embody(m) { // give a member an avatar as soon as a model is loaded
+  if (m.body || !shape()) return;
+  const kind = shape(m.kind), i = pool.findIndex(b => b.kind === kind);
   if (i >= 0) m.body = pool.splice(i, 1)[0];
-  else if (kind === 'bilge') { const a = sage.make(); m.body = table.makeBody(sage.g, a.model, sage.scale, { scale: 1.12, y: .06 }); m.body.w = a.w; }
-  else { const a = makeAvatar(); m.body = table.makeBody(gltf, a.model, .64); m.body.w = a.w; m.body.tails = a.w.tails; }
+  else { const t = bodies[kind], a = t.make(); m.body = table.makeBody(t.g, a.model, t.scale, t.chair); m.body.w = a.w; }
   m.body.kind = kind; m.key = ''; m.body.hover = m.hover;
 }
 function reshape(m) { // the member picked the other character (or its model has just loaded)
-  if (!m.body || m.body.kind === (m.kind === 'bilge' && sage ? 'bilge' : 'ogrenci')) return;
+  if (!m.body || m.body.kind === shape(m.kind)) return;
   const b = m.body; b.root.visible = false; b.sit(null); b.pose = b.hover = null; pool.push(b); m.body = null; embody(m); layout();
 }
 function pose(f, m) { // where a member stands in the castle and what they look like
   const n = v => Number.isFinite(v) ? THREE.MathUtils.clamp(v, -60, 60) : 0;
   f.name = String(m.n || 'Arkadaşın').slice(0, 14);
   if (!f.known) { f.known = true; if (f.fresh) { toast(f.name + ' şatoya geldi'); sfx.chime(); } layout(); sync(); }
-  f.kind = m.l?.tip === 'bilge' ? 'bilge' : 'ogrenci'; reshape(f);
+  f.kind = ['bilge', 'kiz', 'erkek'].includes(m.l?.tip) ? m.l.tip : 'erkek'; reshape(f);
   const p = { x: n(m.x), y: n(m.y), z: n(m.z), ry: n(m.r), m: Math.max(0, n(m.m)) }, key = [m.h, m.l?.ten, m.l?.sac, m.l?.stil].join(), b = f.body;
   if (!b) return; const first = !b.pose; b.pose = p; if (first && !b.sitting) b.root.position.set(p.x, p.y, p.z);
   if (key !== f.key) { f.key = key; ctx.dress(b.w, m.h, m.l || {}); } b.root.visible = true;
@@ -388,9 +388,8 @@ setInterval(() => {
 return {
   get seated() { return seated; }, get invited() { const c = location.hash.match(/^#oda=([a-z0-9]{6})$/)?.[1]; return c && !(saved?.code === c && saved.host) ? c : null; }, touch, sit, stand, update, openInvite, paint: () => render(),
   get label() { return net && !seats.includes(null) ? 'Kimim Ben oyununu izle' : 'Kimim Ben oyununa başla'; },
-  sage(g, make, scale) { sage = { g, make, scale }; for (const m of members.values()) reshape(m); },
+  body(kind, t) { bodies[kind] = t; for (const m of members.values()) { if (m.body) reshape(m); else embody(m); } layout(); },
   botModel(g, model, scale, chair) { const old = botBody; botBody = table.makeBody(g, model, scale, chair); if (old.root) { old.root.visible = false; botBody.hover = old.hover; } if (mode === 'bot') { botBody.root.visible = true; botBody.sit('far'); } },
-  models(g, avatar, botModel) { gltf = g; makeAvatar = avatar; if (!botBody.root) botBody = table.makeBody(g, botModel, .64); for (const m of members.values()) embody(m); layout(); if (mode === 'bot') { botBody.root.visible = true; botBody.sit('far'); } },
   start() { started = true; const c = location.hash.match(/^#oda=([a-z0-9]{6})$/)?.[1]; if (c) join(c, saved?.code === c && !!saved.host); sync(); if (touch) { ctx.toTable(); sit(); } },
   dbg: { act, click, get s() { return { me, op, sec, over, mode, up, code, seated, watch, members, seats, opId, id: net?.id, botBody, phase: me ? phase() : null, bot }; } },
 };

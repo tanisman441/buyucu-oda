@@ -53,12 +53,12 @@ export async function wizard() {
     }
     q.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
   })();
-  g.wand = m => { // put a wand in the right hand of a body that stands in its idle pose; returns it and its tip
-    m.updateMatrixWorld(true); const at = n => m.getObjectByName(n).getWorldPosition(new THREE.Vector3()), hand = at('RightHand'), dir = hand.clone().sub(at('RightForeArm')).normalize(); dir.z += .35; dir.normalize();
+  g.wand = (m, { hand: H = 'RightHand', arm = 'RightForeArm' } = {}) => { // put a wand in the right hand of a body that stands in its idle pose; returns it and its tip
+    m.updateMatrixWorld(true); const at = n => m.getObjectByName(n).getWorldPosition(new THREE.Vector3()), hand = at(H), dir = hand.clone().sub(at(arm)).normalize(); dir.z += .35; dir.normalize();
     const w = new THREE.Group(), tip = new THREE.Object3D(), wood = new THREE.MeshStandardMaterial({ color: 0x4a2a16, roughness: .5 }), brass = new THREE.MeshStandardMaterial({ color: 0xc3933c, roughness: .35, metalness: .7 });
     const part = (r0, r1, h, y, mat) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 12), mat); o.position.y = y; o.castShadow = true; w.add(o); };
     part(.007, .014, .36, .26, wood); part(.018, .021, .13, .02, wood); part(.021, .021, .018, .085, brass); tip.position.y = .45; w.add(tip);
-    w.position.copy(hand).addScaledVector(dir, .07); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); w.updateMatrixWorld(true); m.getObjectByName('RightHand').attach(w); w.visible = false; return { wand: w, tip };
+    w.position.copy(hand).addScaledVector(dir, .07); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); w.updateMatrixWorld(true); m.getObjectByName(H).attach(w); w.visible = false; return { wand: w, tip };
   };
   g.body = violet => { // a fresh body, in the professor's green, Alaz's violet (true) or a given robe texture
     const m = SkeletonUtils.clone(g.scene);

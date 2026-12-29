@@ -38,4 +38,4 @@ Davet eden sekme açık kalmalı, çünkü herkes ona bağlanır (PeerJS); bazı
 
 ## Kaynaklar
 
-Karakter modeli: KayKit Character Pack: Adventurers, Kay Lousberg, CC0 (`models/CREDITS.txt`).
+Öğrenciler, eşyalar ve bitkiler: Quaternius, CC0; mobilyalar: Poly Haven, CC0 (`models/CREDITS.txt`).

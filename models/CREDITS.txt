@@ -1,6 +1,3 @@
-Mage.glb — KayKit Character Pack: Adventurers by Kay Lousberg (kaylousberg.com), CC0 1.0
-https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0
-Profesör NPC'si de aynı Mage.glb modelini kullanır (yeniden renklendirilmiş, şapka ve asa açık) — CC0 1.0.
 masa.glb, tabure.glb, profesor.glb, alaz.webp ve kimim/kart/ içindeki 32 portre — bu oyun için Meshy (meshy.ai) ile üretildi.
 kimim/kart/ içindeki diğer 40 portre — tools/kartlar/index.html ile çizildi (özgün).
 
@@ -11,3 +8,7 @@ oda/*.glb and doku/*.webp (furniture, props and photographed materials; resized 
   hanging_picture_frame_01, marble_bust_01, gothic_statue, kite_shield, wine_barrel_01, wooden_crate_01,
   antique_ceramic_vase_01, brass_pot_01, dining_chair_02, wooden_table_02
   Textures: castle_brick_07, medieval_blocks_02 (colours muted), old_wood_floor, dark_wooden_planks, cobblestone_floor_08, velour_velvet
+
+kisi/ (students: bodies, hair, outfit, animations) and esya/ (props, trees, grass, flowers); assembled, reduced and recompressed
+  Quaternius, https://quaternius.com - licence CC0 1.0
+  Packs: Modular Character Outfits - Fantasy, Universal Base Characters, Universal Animation Library, Fantasy Props MegaKit, Stylized Nature MegaKit

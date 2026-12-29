@@ -33,12 +33,14 @@ export function createTable({ scene, at, mesh: castleMesh, canvasTex, houses, wo
   // candle on the table, with a pile of books and a coin purse's worth of coins
   mesh(new THREE.CylinderGeometry(.06, .075, .02, 20), gold, -.72, TOP + .012, -1.3);
   mesh(new THREE.CylinderGeometry(.024, .026, .13, 14), new THREE.MeshStandardMaterial({ color: 0xf3e8d0, roughness: .6, emissive: 0x6a3a10, emissiveIntensity: .3 }), -.72, TOP + .085, -1.3);
-  [0x1f3b5a, 0x6b1d1d, 0x2d4a2a].forEach((c, i) => { const b = mesh(new RoundedBoxGeometry(.24 - i * .02, .045, .17, 2, .008), new THREE.MeshStandardMaterial({ color: c, roughness: .7 }), .83, TOP + .025 + i * .046, -1.45); b.rotation.y = .25 - i * .3; });
+  const pile = new THREE.Group(); G.add(pile); pile.userData.eski = 'yigin'; pile.position.set(.83, TOP, -1.45);
+  [0x1f3b5a, 0x6b1d1d, 0x2d4a2a].forEach((c, i) => { const b = mesh(new RoundedBoxGeometry(.24 - i * .02, .045, .17, 2, .008), new THREE.MeshStandardMaterial({ color: c, roughness: .7 }), 0, .025 + i * .046, 0, pile); b.rotation.y = .25 - i * .3; });
   for (let i = 0; i < 6; i++) mesh(new THREE.CylinderGeometry(.018, .018, .005, 18), gold, -.86 + (i % 3) * .042, TOP + .005 + (i / 3 | 0) * .005, -1.02 + (i % 2) * .035);
   // two high-backed chairs' worth of seats: the far one for the opponent, a stool on the player's side
-  for (const x of [-.27, .27]) { mesh(new THREE.CylinderGeometry(.028, .028, 1.35, 12), woodDark, x, .675, -2.52); mesh(new THREE.SphereGeometry(.045, 14, 10), gold, x, 1.38, -2.52); }
-  mesh(new RoundedBoxGeometry(.5, .62, .05, 3, .02), red, 0, .98, -2.52);
-  mesh(new RoundedBoxGeometry(.6, .07, .5, 3, .025), red, 0, .4, -2.28);
+  const throne = new THREE.Group(); G.add(throne); throne.userData.eski = 'karsi'; // oda/oda.js brings a carved chair
+  for (const x of [-.27, .27]) { mesh(new THREE.CylinderGeometry(.028, .028, 1.35, 12), woodDark, x, .675, -2.52, throne); mesh(new THREE.SphereGeometry(.045, 14, 10), gold, x, 1.38, -2.52, throne); }
+  mesh(new RoundedBoxGeometry(.5, .62, .05, 3, .02), red, 0, .98, -2.52, throne);
+  mesh(new RoundedBoxGeometry(.6, .07, .5, 3, .025), red, 0, .4, -2.28, throne);
   mesh(new RoundedBoxGeometry(.5, .07, .36, 3, .025), red, 0, .42, .02, plain);
   for (const x of [-.2, .2]) for (const z of [-.1, .14]) mesh(new THREE.CylinderGeometry(.025, .02, .4, 10), woodDark, x, .2, z, plain);
   // candle flame and the lamp that lights the cards while someone plays
@@ -113,8 +115,8 @@ export function createTable({ scene, at, mesh: castleMesh, canvasTex, houses, wo
   // ---- people: the same wizard model walks around the castle and sits at the table
   const HAND_REST = new THREE.Vector3(-.3, TOP + .1, -1.84).add(at);
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ');
-  function makeBody(gltf, model, scale, chair = { scale: .54, y: .12 }) {
-    const B = n => model.getObjectByName(n), bones = { head: B('head') || B('Head'), up: B('upperarm.r') || B('upperarmr') || B('RightArm'), low: B('lowerarm.r') || B('lowerarmr') || B('RightForeArm'), hand: B('hand.r') || B('handr') || B('RightHand') };
+  function makeBody(gltf, model, scale, chair) {
+    const B = n => model.getObjectByName(n), bones = { head: B('Head'), up: B('upperarm_r') || B('RightArm'), low: B('lowerarm_r') || B('RightForeArm'), hand: B('hand_r') || B('RightHand') };
     const b = { root: new THREE.Group(), model, bones, sitting: null, hover: null, pose: null, hand: HAND_REST.clone(), look: new THREE.Vector3(0, 1.3, 0).add(at), lookTo: new THREE.Vector3(), tails: [] };
     b.root.add(model); b.root.visible = false; scene.add(b.root);
     const mixer = new THREE.AnimationMixer(model), A = {};
