@@ -32,7 +32,7 @@ jobs:
       - name: Siteyi hazirla
         run: |
           mkdir -p _site
-          cp -r index.html models _site/
+          cp -r index.html models kimim _site/
           echo "{\"sha\":\"$GITHUB_SHA\",\"branch\":\"$GITHUB_REF_NAME\",\"time\":\"$(TZ=Europe/Istanbul date +'%d.%m %H:%M')\"}" > _site/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

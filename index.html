@@ -66,6 +66,8 @@
   #fade small{font-family:Nunito,sans-serif;font-size:17px;opacity:.7;margin-top:10px}
   #load{pointer-events:none;position:fixed;inset:0;background:#000;color:#f4efe4;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:28px;z-index:9;transition:opacity .8s}
 </style>
+<link href="kimim/kimim.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
@@ -95,6 +97,7 @@
   <p id="houseAsk">Binanı seç</p>
   <div id="houses"></div>
   <div id="looks"></div>
+  <input id="kb-nameIn" maxlength="14" placeholder="Adın" aria-label="Adın" autocomplete="off">
   <button id="startTxt" style="visibility:hidden">Başla</button>
   <p style="margin:6px 0 0;font-size:14px">ya da ekrana tıkla / Enter'a bas</p>
   <div class="ctl">
@@ -108,6 +111,7 @@
     <span><b class="key">Sol tık / Q</b> güç topu</span>
     <span><b class="key">Sağ tık (basılı)</b> eşyayı tut, taşı</span>
     <span><b class="key">M</b> ses aç/kapat</span>
+    <span><b class="key">I</b> arkadaşını davet et</span>
   </div>
 </div>
 <div id="load">Oda hazırlanıyor…</div>
@@ -124,6 +128,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import * as CANNON from 'cannon-es';
+import { createKimim } from './kimim/game.js';
 
 // ---------------------------------------------------------------- renderer
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
@@ -1940,6 +1945,25 @@ const sfx = (() => {
   };
 })();
 
+// ---------------------------------------------------------------- Kimim Ben: a two-player card table in the dormitory (kimim/*.js)
+const KB = { x: 8.1, z: .4 }, KB_SEAT = new THREE.Vector3(KB.x, 0, KB.z + 1.4);
+box(KB.x - 1.0, KB.x + 1.0, KB.z - 1.4, KB.z + .7);
+const nameIn = document.getElementById('kb-nameIn');
+try { nameIn.value = localStorage.getItem('buyucu-ad') || ''; } catch (e) {}
+nameIn.addEventListener('click', e => e.stopPropagation());
+nameIn.addEventListener('change', () => { try { localStorage.setItem('buyucu-ad', nameIn.value.trim()); } catch (e) {} });
+const myDoors = [doorState, hallDoor, dormDoor, classDoor, potDoor, owlDoor, libDoor], r2 = v => Math.round(v * 100) / 100;
+const goToTable = () => { dormDoor.target = 1; wiz.root.position.set(6.1, 0, 1.3); facing = 1.9; yaw = -1.85; pitch = .3; vel.set(0, 0, 0); camPos.set(0, 0, 0); };
+const kimim = createKimim({
+  scene, camera, renderer, mesh, canvasTex, woodDark, woodMid, gold, glowTex, flameTex, houses: HOUSES, at: new THREE.Vector3(KB.x, 0, KB.z + 1.17), toast,
+  doors: myDoors, name: () => nameIn.value.trim().slice(0, 14) || 'Büyücü', house: () => house || 'aslan', muted: () => sfx.muted,
+  me: () => ({ n: nameIn.value.trim().slice(0, 14) || 'Büyücü', x: r2(wiz.root.position.x), y: r2(wiz.root.position.y), z: r2(wiz.root.position.z), r: r2(facing), m: r2(moveAmt), h: house, l: look, d: myDoors.map(d => d.target ? 1 : 0) }),
+  dress: (w, h, l) => applyHouse(w, HOUSES[h] ? h : 'aslan', Object.fromEntries(Object.keys(LOOKS).map(k => [k, LOOKS[k].opts[l[k]] ? l[k] : Object.keys(LOOKS[k].opts)[0]]))),
+  toTable: goToTable,
+  onSit() { if (dlg.open) closeDialog(); for (const k in keys) keys[k] = false; if (held) release(false); vel.set(0, 0, 0); wiz.root.position.set(KB_SEAT.x, 0, KB_SEAT.z); facing = Math.PI; wiz.root.visible = false; },
+  onStand() { wiz.root.visible = true; yaw = 0; camPos.set(0, 0, 0); },
+});
+
 // ---------------------------------------------------------------- physics (cannon-es)
 // Furniture tagged userData.solid becomes static, userData.dyn / dynGroup become loose objects
 // the force-ball spell can scatter. The wizard pushes them with a kinematic capsule.
@@ -2065,6 +2089,7 @@ for (const [k, g] of Object.entries(LOOKS)) {
 // KayKit "Mage" (CC0, Kay Lousberg) restyled as a young Hogwarts student:
 // hat hidden, robe recoloured black, cape scarlet, plus round glasses, scar and a house scarf.
 const MODEL_SCALE = .64;
+const newWizard = () => ({ tails: [], bodyMats: [], baseImg: null });
 const wiz = { root: new THREE.Group(), mixer: null, act: {}, ready: false, wand: null, tip: null, oneShot: null, tails: [], bodyMats: [], baseImg: null };
 scene.add(wiz.root);
 wiz.root.position.set(.4, 0, 1.4);
@@ -2113,7 +2138,7 @@ function recolor(img, hs = HOUSES[house || 'aslan'], ten = look.ten, sac = look.
   });
 }
 
-function dressUp(model) {
+function dressUp(model, wiz) {
   const head = model.getObjectByName('head'), chest = model.getObjectByName('chest');
   const metal = new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: .25, metalness: .9 });
   const lens = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .05, transparent: true, opacity: .18, depthWrite: false });
@@ -2161,6 +2186,7 @@ function dressUp(model) {
 const mageGLB = new Promise((res, rej) => new GLTFLoader().load('models/Mage.glb', res, undefined, rej));
 mageGLB.then(gltf => {
   gltf.profScene = SkeletonUtils.clone(gltf.scene);
+  const friendModel = SkeletonUtils.clone(gltf.scene), botModel = SkeletonUtils.clone(gltf.scene);
   gltf.studentScenes = [0, 1, 2, 3].map(() => SkeletonUtils.clone(gltf.scene));
   const model = gltf.scene;
   model.scale.setScalar(MODEL_SCALE);
@@ -2173,7 +2199,7 @@ mageGLB.then(gltf => {
     o.material = new THREE.MeshPhysicalMaterial({ map: tex, roughness: .78, sheen: .35, sheenColor: new THREE.Color(0xffe2cc), sheenRoughness: .7 });
     wiz.bodyMats.push(o.material);
   });
-  dressUp(model);
+  dressUp(model, wiz);
   applyHouse();
   wiz.root.add(model);
   model.updateMatrixWorld(true);
@@ -2194,16 +2220,26 @@ mageGLB.then(gltf => {
   wiz.mixer.addEventListener('finished', e => { if (wiz.oneShot && e.action === wiz.oneShot.action) wiz.oneShot.fadeOut = true; });
   wiz.ready = true;
   if (window.__dbg) window.__dbg.gltf = gltf;
+  // the friend's avatar (dressed like their own wizard) and the table's bot, a hatted master
+  const fw = newWizard();
+  for (const [m, hide] of [[friendModel, ['Mage_Hat', 'Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand']], [botModel, ['Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand']]]) {
+    m.scale.setScalar(MODEL_SCALE); for (const n of hide) { const o = m.getObjectByName(n); if (o) o.visible = false; }
+    const mat = new THREE.MeshPhysicalMaterial({ map: recolor(wiz.baseImg, HOUSES.yilan, 'bugday', 'kahve'), roughness: .78, sheen: .35, sheenColor: new THREE.Color(0xffe2cc), sheenRoughness: .7 });
+    m.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.material = mat; } });
+    if (m === friendModel) { fw.baseImg = wiz.baseImg; fw.bodyMats.push(mat); dressUp(m, fw); applyHouse(fw, 'yilan'); }
+    else { const hat = m.getObjectByName('Mage_Hat'); if (hat) hat.rotation.x -= .2; }
+  }
+  kimim.models(gltf, friendModel, fw, botModel);
 });
 // repaint robe, cape and scarf in the chosen house's colours (safe to call before the model has loaded)
-function applyHouse() {
-  if (!wiz.baseImg || !wiz.scarfM) return;
-  for (const [k, g] of Object.entries(wiz.hairStyles)) g.visible = look.stil === k;
-  wiz.hairM.color.set(LOOKS.sac.opts[look.sac][1]);
-  const hs = HOUSES[house || 'aslan'], old = wiz.bodyMats[0].map, tex = recolor(wiz.baseImg, hs);
-  for (const m of wiz.bodyMats) { m.map = tex; m.needsUpdate = true; }
+function applyHouse(w = wiz, houseKey = house, lk = look) {
+  if (!w.baseImg || !w.scarfM) return;
+  for (const [k, g] of Object.entries(w.hairStyles)) g.visible = lk.stil === k;
+  w.hairM.color.set(LOOKS.sac.opts[lk.sac][1]);
+  const hs = HOUSES[houseKey || 'aslan'], old = w.bodyMats[0].map, tex = recolor(w.baseImg, hs, lk.ten, lk.sac);
+  for (const m of w.bodyMats) { m.map = tex; m.needsUpdate = true; }
   if (old !== tex) old.dispose();
-  for (const [m, rx, ry] of [[wiz.scarfM, 6, 1], [wiz.tailM, 1, 1.6]]) {
+  for (const [m, rx, ry] of [[w.scarfM, 6, 1], [w.tailM, 1, 1.6]]) {
     const st = stripes(10, hs.a, hs.b); st.repeat.set(rx, ry); m.map.dispose(); m.map = st; m.needsUpdate = true;
   }
 }
@@ -2244,6 +2280,8 @@ addEventListener('resize', resize); resize();
 const keys = {};
 let yaw = 0, pitch = .28, dist = 2.7, started = false, dragging = false;
 addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && !(e.code === 'Enter' && !started)) return;   // typing a name or a question
+  if (kimim.seated) { if (e.code === 'KeyM') toggleSound(); if (e.code === 'Escape' && !kimim.touch) kimim.stand(); return; }
   keys[e.code] = true;
   if (!started) { if ((e.code === 'Enter' || e.code === 'NumpadEnter') && e.target.tagName !== 'BUTTON') startGame(); return; }
   if (e.code.startsWith('Arrow')) e.preventDefault();
@@ -2251,6 +2289,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM') toggleSound();
   if (e.code === 'Tab') { e.preventDefault(); document.getElementById('goals').classList.add('on'); }
   if (e.code === 'KeyE' || (!e.code && (e.key === 'e' || e.key === 'E'))) interact();
+  if (e.code === 'KeyI') kimim.openInvite();
   if (e.code === 'KeyF') toggleLumos();
   if (e.code === 'KeyQ') castSpell();
   if (e.code === 'Space') { e.preventDefault(); if (started && !airborne) { airborne = true; jumpV = 3.9; sfx.jump(wiz.root.position); } }
@@ -2273,11 +2312,14 @@ function startGame() {
   if (started) return;
   if (!house) { const a = document.getElementById('houseAsk'); a.textContent = 'Önce bir bina seç!'; a.style.color = '#f5c76a'; return; }
   started = true; sfx.init(); const s = document.getElementById('start'); s.style.opacity = 0; setTimeout(() => s.remove(), 600);
-  setTimeout(startIntro, 700);
-  cvs.requestPointerLock?.();
+  const guest = kimim.invited; if (guest) goToTable();                    // invited friends arrive right beside the table
+  kimim.start();
+  if (guest || kimim.touch) { if (!kimim.touch) setTimeout(() => toast('Masaya otur, oyun orada', 3200), 700); }
+  else setTimeout(startIntro, 700);
+  if (!kimim.touch) cvs.requestPointerLock?.();
 }
 cvs.addEventListener('mousedown', e => {
-  if (!started) return;
+  if (!started || kimim.seated) return;
   if (dlg.open && e.button === 0) { nextLine(); return; }
   if (document.pointerLockElement === cvs) { if (e.button === 0) castSpell(); if (e.button === 2) grab(); }
   else { cvs.requestPointerLock?.(); dragging = true; }
@@ -2356,6 +2398,7 @@ function wandAction() {
     completeQuest('wand');
   } };
 }
+const p0 = () => wiz.root.position;
 function currentAction() {
   // the tower-room door first: nothing else (a student passing by, the desk) may hide it
   if (nearWand()) return wandAction();
@@ -2389,6 +2432,7 @@ function currentAction() {
     faceTo(new THREE.Vector3(DD_XC, 0, S + T / 2)); playOnce('use');
     dormDoor.target = dormDoor.target ? 0 : 1; sfx.door(new THREE.Vector3(DD_XC, 1.2, S + T / 2), dormDoor.target);
   } };
+  if (Math.hypot(p0().x - KB.x, p0().z - KB.z) < 2.6 && p0().z > KB.z - 1.1 && p0().z < DORM.z1) return { label: 'Kimim Ben oyununa başla', run: () => kimim.sit() };
   if (!resting && near(BED_SPOT, 1.0)) return { label: 'Yatağında dinlen', run: () => { faceTo(new THREE.Vector3(BED_X[MY_BED], 0, DORM.z0)); rest(); } };
   if (near(HALL_OUT, 1.3) || near(HALL_IN, 1.3)) return { label: hallDoor.target ? 'Büyük Salon kapısını kapat' : 'Büyük Salon kapısını aç', run: () => {
     faceTo(new THREE.Vector3(HD_XC, 0, S + T / 2)); playOnce('use');
@@ -2897,7 +2941,7 @@ function frame() {
   // movement
   const f = new THREE.Vector2(-Math.sin(yaw), -Math.cos(yaw)), rgt = new THREE.Vector2(Math.cos(yaw), -Math.sin(yaw));
   const inp = new THREE.Vector2();
-  if (started) {
+  if (started && !kimim.seated) {
     if (keys.KeyW) inp.add(f);
     if (keys.KeyS) inp.sub(f);
     if (keys.KeyD) inp.add(rgt);
@@ -2966,6 +3010,7 @@ function frame() {
   if (hit) want.copy(tgt).addScaledVector(toCam, Math.max(.35, hit.distance - .2));
   if (!camPos.lengthSq()) camPos.copy(want);
   camPos.lerp(want, Math.min(1, dt * 9)); camera.position.copy(camPos); camera.lookAt(tgt);
+  kimim.update(dt, t);   // at the table the game takes over the camera
 
   for (const n of npcs) updateNPC(n, dt);
   updateGrab(dt, t);
@@ -3109,13 +3154,15 @@ function frame() {
 // stays responsive behind the loading screen instead of freezing inside the first render
 renderer.compileAsync(scene, camera).catch(() => {}).then(() => {
   frame();
+  setTimeout(kimim.paint, 1500);   // paint the card portraits once the castle is on screen
   requestAnimationFrame(() => { const l = document.getElementById('load'); l.style.opacity = 0; setTimeout(() => l.remove(), 800); });
 });
 // which build is running (written by the GitHub Pages workflow) — lets testers confirm an update arrived
+if (kimim.invited) document.getElementById('houseAsk').textContent = house ? 'Arkadaşın seni şatoya çağırdı. Hazırsan gir!' : 'Arkadaşın seni şatoya çağırdı. Binanı seç!';
 fetch('version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
   if (v) document.getElementById('ver').textContent = `sürüm ${v.sha.slice(0, 7)} · ${v.branch} · ${v.time}` + (LITE ? ' · hafif mod' : '');
 }).catch(() => {});
-window.__dbg = { housePoints, addPoints, potDoor, CAULDRONS, sfx, toggleSound, owlDoor, OWL, owls, petOwl: () => petOwl, STARS, starState, collide: (x, z) => collide(x, z), walkable, classDoor, CLASS_BOARD_SPOT, dummies, practice, castSpell, giveWand: () => { hasWand = true; }, dormDoor, BED_SPOT, isResting: () => resting, hallDoor, completeQuest, getQuest: () => Q[quest].id, libDoor, LIB_BOOKS, npcs, STUDENTS, updateNPC, startIntro, LITE, chooseLook, look, chooseHouse, prof, dlg, scene, camera, wiz, renderer, frame, doorState, setQuest, curtains, getDrag: () => curtainDrag, lights, interact, currentAction, grab, release, aimHit, aimItem, getHeld: () => held, fixSize: (w, h) => { camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h); }, getYaw: () => yaw, setView: (y, p, d) => { yaw = y; pitch = p; dist = d; camPos.set(0, 0, 0); }, start: () => { started = true; document.getElementById('start')?.remove(); } };
+window.__dbg = { kimim, startGame, housePoints, addPoints, potDoor, CAULDRONS, sfx, toggleSound, owlDoor, OWL, owls, petOwl: () => petOwl, STARS, starState, collide: (x, z) => collide(x, z), walkable, classDoor, CLASS_BOARD_SPOT, dummies, practice, castSpell, giveWand: () => { hasWand = true; }, dormDoor, BED_SPOT, isResting: () => resting, hallDoor, completeQuest, getQuest: () => Q[quest].id, libDoor, LIB_BOOKS, npcs, STUDENTS, updateNPC, startIntro, LITE, chooseLook, look, chooseHouse, prof, dlg, scene, camera, wiz, renderer, frame, doorState, setQuest, curtains, getDrag: () => curtainDrag, lights, interact, currentAction, grab, release, aimHit, aimItem, getHeld: () => held, fixSize: (w, h) => { camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false); composer.setSize(w, h); }, getYaw: () => yaw, setView: (y, p, d) => { yaw = y; pitch = p; dist = d; camPos.set(0, 0, 0); }, start: () => { started = true; document.getElementById('start')?.remove(); } };
 </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 # Büyücünün Odası — notes for Claude
 
 A small browser 3D game: a Hogwarts-style tower dormitory, a shared corridor and an open terrace above the clouds.
-Everything lives in **one file, `index.html`** (Three.js 0.169 + cannon-es 0.20 from jsDelivr via an import map, no build step).
+The castle lives in **one file, `index.html`**; the two-player Kimim Ben table lives in `kimim/*.js` (Three.js 0.169 + cannon-es 0.20 from jsDelivr via an import map, no build step).
 The UI text is **Turkish**; keep it that way.
 
 ## How work arrives here
@@ -33,6 +33,11 @@ Keep each change small and testable; if a request is large, split it and say wha
 - composer (bloom, grade), input, quests (`Q`, `setQuest`), interactions (`currentAction()` drives the E key and the bottom hint), lights state (`lights`), spell (force orb), levitation (right-click grab, curtains drag), main loop `frame()`
 
 `window.__dbg` exposes helpers (teleport via `__dbg.wiz.root.position`, `setView`, `frame`, …) for debugging — keep it.
+
+`kimim/` (Guess-Who table in the dormitory, created by `createKimim` in index.html): `game.js` rules, bot, HUD, invite link and the friend's
+avatar; `table.js` props, cards and bodies; `faces.js` the 24 characters and 16 questions; `net.js` PeerJS link; `kimim.css`. Each side sends
+only its own state, the secret card never leaves the browser before the round ends, and everything received is sanitised (`clean`, `pose`).
+Test with two tabs: `__dbg.kimim.dbg`. New top-level files must be added to the `cp` line in `.github/workflows/pages.yml`.
 
 ## Rules
 

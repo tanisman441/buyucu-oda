@@ -19,4 +19,12 @@ finally:
 if r.returncode:
     print(r.stderr)
     sys.exit(1)
+for name in sorted(os.listdir(os.path.join(root, 'kimim'))):
+    if not name.endswith('.js'):
+        continue
+    with open(os.path.join(root, 'kimim', name), encoding='utf-8') as f:
+        r = subprocess.run(['node', '--input-type=module', '--check'], input=f.read(), capture_output=True, text=True, encoding='utf-8')
+    if r.returncode:
+        print('kimim/' + name + '\n' + r.stderr)
+        sys.exit(1)
 print('ok: index.html modul betigi sozdizimi temiz')
