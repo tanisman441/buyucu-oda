@@ -2065,16 +2065,18 @@ for (const [k, h] of Object.entries(HOUSES)) {
 
 // character look (skin tone, hair colour, hair style), remembered as JSON under 'buyucu-karakter'
 const LOOKS = {
+  tip: { label: 'Karakter', opts: { ogrenci: ['Genç büyücü'], bilge: ['Bilge dede'] } },
   ten: { label: 'Ten', opts: { acik: ['Açık', '#f5bc97'], bugday: ['Buğday', '#d99a6c'], esmer: ['Esmer', '#a86d45'], koyu: ['Koyu', '#6a4128'] } },
   sac: { label: 'Saç rengi', opts: { siyah: ['Siyah', '#2a2629'], kahve: ['Kahverengi', '#5a3a22'], kizil: ['Kızıl', '#a0441c'], sari: ['Sarı', '#d6b25e'] } },
   stil: { label: 'Saç stili', opts: { kisa: ['Kısa'], uzun: ['Uzun'], topuz: ['Topuz'] } },
 };
-const look = { ten: 'acik', sac: 'siyah', stil: 'kisa' };
+const look = { tip: 'bilge', ten: 'acik', sac: 'siyah', stil: 'kisa' };
 try { const v = JSON.parse(localStorage.getItem('buyucu-karakter') || '{}'); for (const k in look) if (LOOKS[k].opts[v[k]]) look[k] = v[k]; } catch (e) {}
 function chooseLook(k, v) {
   look[k] = v;
   try { localStorage.setItem('buyucu-karakter', JSON.stringify(look)); } catch (e) {}
   for (const b of document.querySelectorAll(`#looks button[data-k="${k}"]`)) b.classList.toggle('sel', b.dataset.v === v);
+  document.getElementById('looks')?.classList.toggle('bilge', look.tip === 'bilge');
   applyHouse();
 }
 for (const [k, g] of Object.entries(LOOKS)) {
@@ -2088,6 +2090,7 @@ for (const [k, g] of Object.entries(LOOKS)) {
   }
   document.getElementById('looks').appendChild(row);
 }
+document.getElementById('looks').classList.toggle('bilge', look.tip === 'bilge');
 
 // ---------------------------------------------------------------- character
 // KayKit "Mage" (CC0, Kay Lousberg) restyled as a young Hogwarts student:
@@ -2096,6 +2099,30 @@ const MODEL_SCALE = .64;
 const newWizard = () => ({ tails: [], bodyMats: [], baseImg: null });
 const wiz = { root: new THREE.Group(), mixer: null, act: {}, ready: false, wand: null, tip: null, oneShot: null, tails: [], bodyMats: [], baseImg: null };
 scene.add(wiz.root);
+// the player's bodies: 'ogrenci' (KayKit student) and 'bilge' (the Meshy sage); setBody() puts on the chosen one
+const rigs = {}, SAGE_SCALE = 1.3;
+function setBody() {
+  const r = rigs[look.tip] || rigs.ogrenci; if (!r) return;
+  r.paint?.(house || 'aslan'); if (wiz.rig === r) return;
+  const os = wiz.oneShot; if (os) { os.action.stop(); if (!os.fired) os.onMid?.(); wiz.oneShot = null; }
+  const armed = !!wiz.wand?.visible; for (const o of Object.values(rigs)) o.model.visible = o === r;
+  wiz.rig = r; for (const k of ['mixer', 'act', 'wand', 'tip']) wiz[k] = r[k]; r.wand.visible = armed;
+}
+function sageRig(g) {
+  const model = g.body(false); let mat; model.traverse(o => { if (o.isMesh) mat = o.material; }); model.scale.setScalar(SAGE_SCALE);
+  const mixer = new THREE.AnimationMixer(model), act = {};
+  for (const [k, n] of CLIPS) act[k] = mixer.clipAction(g.animations.find(a => a.name === n));
+  act.idle.play(); mixer.update(0); const w = g.wand(model);
+  startActs(act, mixer); wiz.root.add(model);
+  rigs.bilge = { model, mixer, act, ...w, paint(h) { mat.map = g.robe(h, HOUSES[h]); mat.needsUpdate = true; } };
+  setBody();
+}
+const CLIPS = [['idle', 'Idle'], ['walk', 'Walking_A'], ['run', 'Running_A'], ['aim', '1H_Ranged_Aiming'], ['pick', 'PickUp'], ['cast', 'Spellcast_Raise'], ['shoot', '1H_Ranged_Shoot'], ['use', 'Interact'], ['air', 'Jump_Idle']];
+function startActs(act, mixer) {
+  for (const k of ['idle', 'walk', 'run', 'aim', 'air']) { act[k].play(); act[k].setEffectiveWeight(k === 'idle' ? 1 : 0); }
+  for (const k of ['pick', 'cast', 'shoot', 'use']) act[k].setLoop(THREE.LoopOnce);
+  mixer.addEventListener('finished', e => { if (wiz.oneShot && e.action === wiz.oneShot.action) wiz.oneShot.fadeOut = true; });
+}
 wiz.root.position.set(.4, 0, 1.4);
 wiz.root.rotation.y = Math.PI;
 
@@ -2217,11 +2244,9 @@ mageGLB.then(gltf => {
   // animations
   wiz.mixer = new THREE.AnimationMixer(model);
   const clip = n => gltf.animations.find(a => a.name === n);
-  for (const [k, n] of [['idle', 'Idle'], ['walk', 'Walking_A'], ['run', 'Running_A'], ['aim', '1H_Ranged_Aiming'], ['pick', 'PickUp'], ['cast', 'Spellcast_Raise'], ['shoot', '1H_Ranged_Shoot'], ['use', 'Interact'], ['air', 'Jump_Idle']]) wiz.act[k] = wiz.mixer.clipAction(clip(n));
-  for (const k of ['idle', 'walk', 'run', 'aim']) { wiz.act[k].play(); wiz.act[k].setEffectiveWeight(k === 'idle' ? 1 : 0); }
-  for (const k of ['pick', 'cast', 'shoot', 'use']) wiz.act[k].setLoop(THREE.LoopOnce);
-  wiz.act.air.play(); wiz.act.air.setEffectiveWeight(0);
-  wiz.mixer.addEventListener('finished', e => { if (wiz.oneShot && e.action === wiz.oneShot.action) wiz.oneShot.fadeOut = true; });
+  for (const [k, n] of CLIPS) wiz.act[k] = wiz.mixer.clipAction(clip(n));
+  startActs(wiz.act, wiz.mixer);
+  rigs.ogrenci = wiz.rig = { model, mixer: wiz.mixer, act: wiz.act, wand: wiz.wand, tip: wiz.tip };
   wiz.ready = true;
   if (window.__dbg) window.__dbg.gltf = gltf;
   // avatars for the people who come by invite (dressed like their own wizard) and the table's bot, a hatted master
@@ -2241,6 +2266,8 @@ mageGLB.then(gltf => {
 });
 // repaint robe, cape and scarf in the chosen house's colours (safe to call before the model has loaded)
 function applyHouse(w = wiz, houseKey = house, lk = look) {
+  if (w === wiz) setBody();
+  if (w.paint) { w.paint(HOUSES[houseKey] ? houseKey : 'aslan'); return; }
   if (!w.baseImg || !w.scarfM) return;
   for (const [k, g] of Object.entries(w.hairStyles)) g.visible = lk.stil === k;
   w.hairM.color.set(LOOKS.sac.opts[lk.sac][1]);
@@ -2781,6 +2808,8 @@ mageGLB.then(gltf => {
     for (const [k, c] of [['idle', 'Idle'], ['walk', 'Walking_A']]) { prof.act[k] = prof.mixer.clipAction(g.animations.find(a => a.name === c)); prof.act[k].play(); }
     prof.act.walk.setEffectiveWeight(0); prof.act.walk.timeScale = .8; prof.ready = true;
     kimim.botModel(g, g.body(true), PROF_SCALE, { scale: 1.12, y: .06 });
+    sageRig(g);
+    kimim.sage(g, () => { const model = g.body(false); let mat; model.traverse(o => { if (o.isMesh) mat = o.material; }); model.scale.setScalar(SAGE_SCALE); return { model, w: { paint(h) { mat.map = g.robe(h, HOUSES[h]); mat.needsUpdate = true; } } }; }, SAGE_SCALE);
   }).catch(() => dressNPC(prof, gltf, gltf.profScene, profRecolor(gltf.profScene.getObjectByName('Mage_Body').material.map.image), MODEL_SCALE * 1.12, ['Spellbook', 'Spellbook_open', '1H_Wand']));
   STUDENTS.forEach((st, k) => {
     const model = gltf.studentScenes[k];
